@@ -41,7 +41,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 
-import static com.metaformsystems.redline.battery.calc.JsonMaps.list;
+import com.metaformsystems.redline.battery.calc.JsonMaps;
 import static com.metaformsystems.redline.battery.calc.JsonMaps.map;
 import static com.metaformsystems.redline.battery.calc.JsonMaps.number;
 import static com.metaformsystems.redline.battery.calc.JsonMaps.string;
@@ -216,7 +216,7 @@ public class BatteryProductService {
                     soh.put("access", "EDC contract, legitimate-interest credential required");
                 }
                 yield PassportDocumentBuilder.build(new PassportDocumentBuilder.Input(product.getResourceId(), product.getStatus(),
-                        product.getSpec(), product.getComputed(), list(product.getSpec(), "linkedPassports"), soh));
+                        product.getSpec(), product.getComputed(), JsonMaps.list(product.getSpec(), "linkedPassports"), soh));
             }
         };
     }
