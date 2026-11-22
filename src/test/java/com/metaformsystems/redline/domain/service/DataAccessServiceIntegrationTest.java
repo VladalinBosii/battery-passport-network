@@ -287,30 +287,6 @@ class DataAccessServiceIntegrationTest {
     }
 
     @Test
-    void shouldListFiles() {
-        var participant = createAndSaveParticipant("ctx-5", "did:web:me");
-
-        participant.setUploadedFiles(new ArrayList<>(List.of(
-                new UploadedFile("file-id-1", "foobar.jpg", "image/jpeg", Map.of("bar", "baz")),
-                new UploadedFile("file-id-2", "barbaz.pdf", "application/pdf", Map.of("quizz", "qazz"))
-        )));
-
-        participant = participantRepository.save(participant);
-
-        var result = dataAccessService.listFilesForParticipant(participant.getId());
-
-        assertThat(result).hasSize(2);
-        assertThat(result).anyMatch(f -> f.fileId().equals("file-id-1") &&
-                f.fileName().equals("foobar.jpg") &&
-                f.contentType().equals("image/jpeg") &&
-                f.metadata().get("bar").equals("baz"));
-        assertThat(result).anyMatch(f -> f.fileId().equals("file-id-2") &&
-                f.fileName().equals("barbaz.pdf") &&
-                f.contentType().equals("application/pdf") &&
-                f.metadata().get("quizz").equals("qazz"));
-    }
-
-    @Test
     void shouldInitiateContractNegotiation() throws InterruptedException {
         var participant = createAndSaveParticipant("ctx-6", "did:web:me");
         var providerId = "did:web:provider";

@@ -593,6 +593,7 @@ class TenantManagerClientImplTest {
                 "tenant-1",
                 false,
                 null,
+                List.of(),
                 new HashMap<>(),
                 new HashMap<>(),
                 List.of()
