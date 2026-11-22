@@ -130,6 +130,9 @@ public class BatteryProductService {
         spec.put("chemistry", string(passportSpec, "chemistry"));
         spec.put("ratedCapacityAh", number(passportSpec, "ratedCapacityAh", 0));
         spec.put("initialStateOfHealth", number(passportSpec, "initialStateOfHealth", 100));
+        spec.put("initialCycleCount", number(passportSpec, "initialCycleCount", 0));
+        spec.put("category", string(passportSpec, "category"));
+        spec.put("usage", "INDUSTRIAL".equalsIgnoreCase(string(passportSpec, "category")) ? "stationary" : "ev");
         spec.put("operator", Map.of("name", participant.getTenant().getName(), "did", didOf(participant)));
         spec.put("measurement", "Capacity-based state of health computed by the BMS, reported by the operator's telematics gateway");
         var stream = new BatteryDataProduct(newResourceId("soh", participant), participant.getId(), dataspaceId,
