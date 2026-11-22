@@ -34,8 +34,8 @@ spec:
     spec:
       containers:
         - name: dataplane
-          image: ghcr.io/radu-matei1enciu/dataplane:qcresults
-          imagePullPolicy: Always
+          image: ghcr.io/vladalinbosii/dataplane:battery-dpp
+          imagePullPolicy: IfNotPresent
           envFrom:
             - configMapRef:
                 name: dataplane-config
@@ -44,15 +44,20 @@ spec:
           env:
             - name: OTEL_SERVICE_NAME
               value: "edc.dataplane"
+            - name: EDC_BATTERY_INTERNAL_APIKEY
+              valueFrom:
+                secretKeyRef:
+                  name: battery-internal-api
+                  key: apikey
           ports:
             - containerPort: 11002
               name: public-port
-            - containerPort: 1044
-              name: debug-port
             - containerPort: 8083
               name: control-port
-            - containerPort: 8186
-              name: qcresults-port
+            - containerPort: 8188
+              name: battery-port
+            - containerPort: 8189
+              name: passport-port
             - containerPort: 8080
               name: health-port
           livenessProbe:
@@ -94,9 +99,12 @@ spec:
     - name: control
       port: 8083
       targetPort: 8083
-    - name: qcresults
-      port: 8186
-      targetPort: 8186
+    - name: battery
+      port: 8188
+      targetPort: 8188
+    - name: passport
+      port: 8189
+      targetPort: 8189
     - name: public
       port: 11002
       targetPort: 11002
@@ -130,11 +138,11 @@ spec:
           port: 11002
           weight: 1
 
-    # /app/internal → control port 8083
+    # /passport -> public passport part (QR code), read-only, no authentication
     - matches:
         - path:
             type: PathPrefix
-            value: /app/internal
+            value: /passport
       filters:
         - type: URLRewrite
           urlRewrite:
@@ -143,21 +151,5 @@ spec:
               replacePrefixMatch: /
       backendRefs:
         - name: dataplane
-          port: 8083
-          weight: 1
-
-    # /app/public → qcresults port 8186
-    - matches:
-        - path:
-            type: PathPrefix
-            value: /app/public
-      filters:
-        - type: URLRewrite
-          urlRewrite:
-            path:
-              type: ReplacePrefixMatch
-              replacePrefixMatch: /
-      backendRefs:
-        - name: dataplane
-          port: 8186
+          port: 8189
           weight: 1

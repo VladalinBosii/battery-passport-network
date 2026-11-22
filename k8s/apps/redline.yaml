@@ -32,8 +32,8 @@ spec:
     spec:
       containers:
         - name: redline
-          image: ghcr.io/radu-matei1enciu/redline-mod:demo-ucb
-          imagePullPolicy: Always
+          image: ghcr.io/vladalinbosii/redline-mod:battery-dpp
+          imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8081
               name: http
@@ -41,6 +41,12 @@ spec:
           envFrom:
             - configMapRef:
                 name: redline-config
+          env:
+            - name: BATTERY_DATAPLANE_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: battery-internal-api
+                  key: apikey
           resources:
             requests:
               memory: "512Mi"

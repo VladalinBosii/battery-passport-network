@@ -229,81 +229,73 @@ spec:
               echo "================================================"
               
               
-              # Create credential definitions
-              echo "Creating Catena Membership Credential Definition"
+              # Battery Passport Network credentials:
+              # - one membership credential per dataspace
+              # - one role credential for parties with a legitimate interest (repurposers, recyclers, operators),
+              #   only requested by CFM for participants that hold the "legitimate-interest" role
+              echo "Creating AutoBatteryMembershipCredential definition"
               curl -sfS -w "\nHTTP_STATUS:%{http_code}\n" -X POST "http://issuerservice.edc-v.svc.cluster.local:10013/api/admin/v1alpha/participants/issuer/credentialdefinitions" \
                 -H "Authorization: Bearer ${ISSUER_TOKEN}" \
                 -H "Content-Type: application/json" \
                 -d '{
                   "attestations": ["membership-attestation-def-1"],
-                  "credentialType": "CatenaMembershipCredential",
-                  "id": "catena-membership-credential-def",
+                  "credentialType": "AutoBatteryMembershipCredential",
+                  "id": "auto-battery-membership-credential-def",
                   "jsonSchema": "{}",
-                  "jsonSchemaUrl": "https://example.com/schema/catena-membership-credential.json",
+                  "jsonSchemaUrl": "https://example.com/schema/auto-battery-membership-credential.json",
                   "mappings": [
-                    {
-                      "input": "membership",
-                      "output": "credentialSubject.membership",
-                      "required": true
-                    },
-                    {
-                      "input": "membershipType",
-                      "output": "credentialSubject.membershipType",
-                      "required": "true"
-                    },
-                    {
-                      "input": "membershipStartDate",
-                      "output": "credentialSubject.membershipStartDate",
-                      "required": true
-                    },
-                    {
-                      "input": "id",
-                      "output": "credentialSubject.id",
-                      "required": true
-                    }
+                    { "input": "membership", "output": "credentialSubject.membership", "required": true },
+                    { "input": "membershipType", "output": "credentialSubject.membershipType", "required": true },
+                    { "input": "membershipStartDate", "output": "credentialSubject.membershipStartDate", "required": true },
+                    { "input": "id", "output": "credentialSubject.id", "required": true }
                   ],
                   "rules": [],
                   "format": "VC2_0_JOSE",
                   "validity": "604800"
                 }'
-              
-              echo "Creating Bike Membership CredentialDefinition"
+
+              echo "Creating IndustrialBatteryMembershipCredential definition"
               curl -sfS -w "\nHTTP_STATUS:%{http_code}\n" -X POST "http://issuerservice.edc-v.svc.cluster.local:10013/api/admin/v1alpha/participants/issuer/credentialdefinitions" \
                 -H "Authorization: Bearer ${ISSUER_TOKEN}" \
                 -H "Content-Type: application/json" \
                 -d '{
                   "attestations": ["membership-attestation-def-1"],
-                  "credentialType": "BikeMembershipCredential",
-                  "id": "bike-membership-credential-def",
+                  "credentialType": "IndustrialBatteryMembershipCredential",
+                  "id": "industrial-battery-membership-credential-def",
                   "jsonSchema": "{}",
-                  "jsonSchemaUrl": "https://example.com/schema/bike-membership-credential.json",
+                  "jsonSchemaUrl": "https://example.com/schema/industrial-battery-membership-credential.json",
                   "mappings": [
-                    {
-                      "input": "membership",
-                      "output": "credentialSubject.membership",
-                      "required": true
-                    },
-                    {
-                      "input": "membershipType",
-                      "output": "credentialSubject.membershipType",
-                      "required": "true"
-                    },
-                    {
-                      "input": "membershipStartDate",
-                      "output": "credentialSubject.membershipStartDate",
-                      "required": true
-                    },
-                    {
-                      "input": "id",
-                      "output": "credentialSubject.id",
-                      "required": true
-                    }
+                    { "input": "membership", "output": "credentialSubject.membership", "required": true },
+                    { "input": "membershipType", "output": "credentialSubject.membershipType", "required": true },
+                    { "input": "membershipStartDate", "output": "credentialSubject.membershipStartDate", "required": true },
+                    { "input": "id", "output": "credentialSubject.id", "required": true }
                   ],
                   "rules": [],
                   "format": "VC2_0_JOSE",
                   "validity": "604800"
                 }'
-              
+
+              echo "Creating BatteryLegitimateInterestCredential definition"
+              curl -sfS -w "\nHTTP_STATUS:%{http_code}\n" -X POST "http://issuerservice.edc-v.svc.cluster.local:10013/api/admin/v1alpha/participants/issuer/credentialdefinitions" \
+                -H "Authorization: Bearer ${ISSUER_TOKEN}" \
+                -H "Content-Type: application/json" \
+                -d '{
+                  "attestations": ["membership-attestation-def-1"],
+                  "credentialType": "BatteryLegitimateInterestCredential",
+                  "id": "battery-legitimate-interest-credential-def",
+                  "jsonSchema": "{}",
+                  "jsonSchemaUrl": "https://example.com/schema/battery-legitimate-interest-credential.json",
+                  "mappings": [
+                    { "input": "membership", "output": "credentialSubject.membership", "required": true },
+                    { "input": "membershipType", "output": "credentialSubject.membershipType", "required": true },
+                    { "input": "membershipStartDate", "output": "credentialSubject.membershipStartDate", "required": true },
+                    { "input": "id", "output": "credentialSubject.id", "required": true }
+                  ],
+                  "rules": [],
+                  "format": "VC2_0_JOSE",
+                  "validity": "604800"
+                }'
+
               echo "✓ CredentialDefinition created"
               echo ""
               echo "================================================"

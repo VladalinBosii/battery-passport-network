@@ -204,6 +204,9 @@ preflight() {
   require_file "$APPS_DIR/identityhub.yaml"
   require_file "$APPS_DIR/issuerservice.yaml"
   require_file "$APPS_DIR/redline.yaml"
+  require_file "$APPS_DIR/battery-secrets.yaml"
+  require_file "$APPS_DIR/battery-demo-seed-job.yaml"
+  require_file "${SIMULATOR_SCRIPT:-simulators/bms/bms_simulator.py}"
 }
 
 preflight
@@ -241,7 +244,8 @@ wait_deployment "loki"
 wait_deployment "prometheus"
 wait_deployment "grafana"
 
-log "6/10 Application ConfigMaps"
+log "6/10 Application ConfigMaps and secrets"
+apply_file "$APPS_DIR/battery-secrets.yaml"
 apply_file "$APPS_DIR/telemetry-config.yaml"
 apply_file "$APPS_DIR/controlplane-config.yaml"
 apply_file "$APPS_DIR/dataplane-config.yaml"
@@ -293,6 +297,14 @@ apply_seed_job "$APPS_DIR/provision-manager-seed-job.yaml" "provision-manager-se
 apply_seed_job "$APPS_DIR/tenant-manager-seed-job.yaml" "tenant-manager-seed"
 apply_seed_job "$APPS_DIR/redline-seed-job.yaml" "redline-seed"
 
+log "9b/10 Battery Passport Network: BMS simulator and demo companies"
+kubectl create configmap bms-simulator-script -n "$NS" \
+  --from-file=bms_simulator.py="${SIMULATOR_SCRIPT:-simulators/bms/bms_simulator.py}" \
+  --dry-run=client -o yaml | kubectl apply -f -
+apply_file "$APPS_DIR/bms-simulator.yaml"
+wait_deployment "bms-simulator"
+apply_seed_job "$APPS_DIR/battery-demo-seed-job.yaml" "battery-demo-seed"
+
 log "10/10 UI"
 apply_file "$APPS_DIR/ui.yaml"
 wait_deployment "jad-web-ui"
@@ -306,5 +318,6 @@ kubectl get deployments -n "$NS"
 
 echo
 echo "JAD deployment completed successfully."
+echo "Battery Passport portal: http://ui.localhost  |  public passports: http://dp.localhost/passport/api/passport/passports/<id>/public"
 echo "Namespace: $NS"
 echo "Tip: if this fails after a previous partial deployment, clean the cluster/namespace and run again."

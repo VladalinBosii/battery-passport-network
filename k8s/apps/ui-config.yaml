@@ -22,7 +22,8 @@ data:
     {
       "production": true,
       "apiUrl": "http://redline.localhost/api/ui",
-      "appName": "Aruba's DataSpace",
+      "appName": "Battery Passport Network",
+      "publicPassportUrl": "http://dp.localhost/passport/api/passport/passports",
       "version": "1.0.0",
       "features": {
         "enableMockData": false,

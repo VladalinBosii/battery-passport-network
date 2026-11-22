@@ -12,6 +12,7 @@
 #
 
 resources:
+  - battery-secrets.yaml
   - controlplane-config.yaml
   - controlplane.yaml
   - dataplane-config.yaml
@@ -40,3 +41,14 @@ resources:
   - ui-config.yaml
   - siglet-config.yaml
   - siglet.yaml
+  - bms-simulator.yaml
+  - battery-demo-seed-job.yaml
+
+configMapGenerator:
+  - name: bms-simulator-script
+    namespace: edc-v
+    files:
+      - ../../simulators/bms/bms_simulator.py
+
+generatorOptions:
+  disableNameSuffixHash: true

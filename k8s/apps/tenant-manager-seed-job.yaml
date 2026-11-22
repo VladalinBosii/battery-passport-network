@@ -73,77 +73,93 @@ spec:
               CELL_ID=$(echo "$CELL_RESPONSE" | grep -o '"id":"[^"]*"' | head -1 | cut -d'"' -f4)
               echo "Cell created with ID: $CELL_ID"
 
-              # Create First Dataspace Profile (Catena-X)
-              # MembershipCredential (general) is issued to ALL participants for DCP authentication
-              # CatenaMembershipCredential is issued for dataspace-specific authorization
-              echo "Creating Catena-X Dataspace Profile..."
-              FIRST_PROFILE_RESPONSE=$(curl -s -X POST "$TM_BASE_URL/api/v1alpha1/dataspace-profiles" \
+              # Battery Passport Network: two dataspaces. Each has a membership credential for everyone and a
+              # role-bound legitimate-interest credential (Annex XIII points 2 and 4 of Regulation (EU) 2023/1542).
+              echo "Creating Battery-Auto Dataspace Profile..."
+              AUTO_RESPONSE=$(curl -s -X POST "$TM_BASE_URL/api/v1alpha1/dataspace-profiles" \
                 -H "Content-Type: application/json" \
                 -d '{
                   "artifacts": [],
                   "properties": {
-                    "name": "Catena-X",
-                    "description": "Catena-X dataspace profile"
+                    "name": "Battery-Auto",
+                    "description": "EV and mobility battery dataspace"
                   },
                   "dataspaceSpec": {
                     "protocolStack": ["dsp-2025-1", "dcp-2025-1"],
                     "credentialSpecs": [
                       {
-                        "type": "CatenaMembershipCredential",
+                        "type": "AutoBatteryMembershipCredential",
                         "issuer": "did:web:issuerservice.edc-v.svc.cluster.local%3A10016:issuer",
                         "format": "VC2_0_JOSE",
-                        "id": "catena-membership-credential-def"
+                        "id": "auto-battery-membership-credential-def"
+                      },
+                      {
+                        "type": "BatteryLegitimateInterestCredential",
+                        "issuer": "did:web:issuerservice.edc-v.svc.cluster.local%3A10016:issuer",
+                        "format": "VC2_0_JOSE",
+                        "id": "battery-legitimate-interest-credential-def",
+                        "role": "legitimate-interest"
                       }
                     ]
                   }
                 }')
 
-              FIRST_DATASPACE_PROFILE_ID=$(echo "$FIRST_PROFILE_RESPONSE" | grep -o '"id":"[^"]*"' | head -1 | cut -d'"' -f4)
-              echo "Catena-X Dataspace Profile created with ID: $FIRST_DATASPACE_PROFILE_ID"
+              AUTO_PROFILE_ID=$(echo "$AUTO_RESPONSE" | grep -o '"id":"[^"]*"' | head -1 | cut -d'"' -f4)
+              if [ -z "$AUTO_PROFILE_ID" ]; then
+                echo "Failed to create Battery-Auto profile: $AUTO_RESPONSE"
+                exit 1
+              fi
+              echo "Battery-Auto Dataspace Profile created with ID: $AUTO_PROFILE_ID"
 
-              # Deploy First Dataspace Profile
-              echo "Deploying Catena-X Dataspace Profile..."
-              curl -sfS -w "\nHTTP_STATUS:%{http_code}\n" -X POST "$TM_BASE_URL/api/v1alpha1/dataspace-profiles/$FIRST_DATASPACE_PROFILE_ID/deployments" \
+              echo "Deploying Battery-Auto Dataspace Profile..."
+              curl -sfS -w "\nHTTP_STATUS:%{http_code}\n" -X POST "$TM_BASE_URL/api/v1alpha1/dataspace-profiles/$AUTO_PROFILE_ID/deployments" \
                 -H "Content-Type: application/json" \
                 -d '{
-                  "profileId": "'"$FIRST_DATASPACE_PROFILE_ID"'",
+                  "profileId": "'"$AUTO_PROFILE_ID"'",
                   "cellId": "'"$CELL_ID"'"
                 }'
 
-              # Create Second Dataspace Profile (Bike-X)
-              # MembershipCredential (general) is issued to ALL participants for DCP authentication
-              # BikeMembershipCredential is issued for dataspace-specific authorization
-              echo "Creating Bike-X Dataspace Profile..."
-              SECOND_PROFILE_RESPONSE=$(curl -s -X POST "$TM_BASE_URL/api/v1alpha1/dataspace-profiles" \
+              echo "Creating Battery-Industrial Dataspace Profile..."
+              INDUSTRIAL_RESPONSE=$(curl -s -X POST "$TM_BASE_URL/api/v1alpha1/dataspace-profiles" \
                 -H "Content-Type: application/json" \
                 -d '{
                   "artifacts": [],
                   "properties": {
-                    "name": "Bike-X",
-                    "description": "Bike-X dataspace profile"
+                    "name": "Battery-Industrial",
+                    "description": "Industrial battery and materials dataspace"
                   },
                   "dataspaceSpec": {
                     "protocolStack": ["dsp-2025-1", "dcp-2025-1"],
                     "credentialSpecs": [
                       {
-                        "type": "BikeMembershipCredential",
+                        "type": "IndustrialBatteryMembershipCredential",
                         "issuer": "did:web:issuerservice.edc-v.svc.cluster.local%3A10016:issuer",
                         "format": "VC2_0_JOSE",
-                        "id": "bike-membership-credential-def"
+                        "id": "industrial-battery-membership-credential-def"
+                      },
+                      {
+                        "type": "BatteryLegitimateInterestCredential",
+                        "issuer": "did:web:issuerservice.edc-v.svc.cluster.local%3A10016:issuer",
+                        "format": "VC2_0_JOSE",
+                        "id": "battery-legitimate-interest-credential-def",
+                        "role": "legitimate-interest"
                       }
                     ]
                   }
                 }')
 
-              SECOND_DATASPACE_PROFILE_ID=$(echo "$SECOND_PROFILE_RESPONSE" | grep -o '"id":"[^"]*"' | head -1 | cut -d'"' -f4)
-              echo "Bike-X Dataspace Profile created with ID: $SECOND_DATASPACE_PROFILE_ID"
+              INDUSTRIAL_PROFILE_ID=$(echo "$INDUSTRIAL_RESPONSE" | grep -o '"id":"[^"]*"' | head -1 | cut -d'"' -f4)
+              if [ -z "$INDUSTRIAL_PROFILE_ID" ]; then
+                echo "Failed to create Battery-Industrial profile: $INDUSTRIAL_RESPONSE"
+                exit 1
+              fi
+              echo "Battery-Industrial Dataspace Profile created with ID: $INDUSTRIAL_PROFILE_ID"
 
-              # Deploy Second Dataspace Profile
-              echo "Deploying Bike-X Dataspace Profile..."
-              curl -sfS -w "\nHTTP_STATUS:%{http_code}\n" -X POST "$TM_BASE_URL/api/v1alpha1/dataspace-profiles/$SECOND_DATASPACE_PROFILE_ID/deployments" \
+              echo "Deploying Battery-Industrial Dataspace Profile..."
+              curl -sfS -w "\nHTTP_STATUS:%{http_code}\n" -X POST "$TM_BASE_URL/api/v1alpha1/dataspace-profiles/$INDUSTRIAL_PROFILE_ID/deployments" \
                 -H "Content-Type: application/json" \
                 -d '{
-                  "profileId": "'"$SECOND_DATASPACE_PROFILE_ID"'",
+                  "profileId": "'"$INDUSTRIAL_PROFILE_ID"'",
                   "cellId": "'"$CELL_ID"'"
                 }'
 

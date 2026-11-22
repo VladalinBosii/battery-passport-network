@@ -1,0 +1,73 @@
+#
+# Copyright (c) 2026 Metaform Systems, Inc.
+#
+# This program and the accompanying materials are made available under the
+# terms of the Apache License, Version 2.0 which is available at
+# https://www.apache.org/licenses/LICENSE-2.0
+#
+# SPDX-License-Identifier: Apache-2.0
+#
+# Contributors:
+#      Metaform Systems, Inc. - initial API and implementation
+#
+
+# Simulated battery management systems / telematics gateway (UC3). Posts state-of-health readings for every
+# SOH_STREAM through the data plane's ingestion API. The script comes from simulators/bms/bms_simulator.py and is
+# loaded into the bms-simulator-script ConfigMap by scripts/deploy.sh (or the kustomize configMapGenerator).
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: bms-simulator
+  namespace: edc-v
+  labels:
+    app: bms-simulator
+    type: edcv-app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: bms-simulator
+  template:
+    metadata:
+      labels:
+        app: bms-simulator
+        platform: edcv
+        type: edcv-app
+    spec:
+      containers:
+        - name: bms-simulator
+          image: python:3.12-alpine
+          imagePullPolicy: IfNotPresent
+          command: ["python3", "-u", "/app/bms_simulator.py"]
+          env:
+            - name: INGEST_BASE_URL
+              value: "http://dataplane.edc-v.svc.cluster.local:8083/api/control/battery"
+            - name: INGEST_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: battery-internal-api
+                  key: apikey
+            - name: INTERVAL_SECONDS
+              value: "15"
+            - name: SIM_DAYS_PER_TICK
+              value: "2"
+          volumeMounts:
+            - name: script
+              mountPath: /app
+              readOnly: true
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 64Mi
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+      volumes:
+        - name: script
+          configMap:
+            name: bms-simulator-script

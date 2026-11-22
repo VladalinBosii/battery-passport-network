@@ -26,6 +26,7 @@ pluginManagement {
 
 rootProject.name = "jad"
 include(":extensions:data-plane-qcresults")
+include(":extensions:data-plane-battery")
 
 // launcher modules
 include(":launchers:identity-hub")

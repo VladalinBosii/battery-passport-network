@@ -34,8 +34,8 @@ spec:
     spec:
       containers:
         - name: tenant-manager
-          image: ghcr.io/vladalinbosii/tmanager:latest
-          imagePullPolicy: Always
+          image: ghcr.io/vladalinbosii/tmanager:battery-dpp
+          imagePullPolicy: IfNotPresent
           command: [ "/tmanager" ]
           args: [
             "--mode=debug"

@@ -49,10 +49,6 @@ spec:
           env:
             - name: REDLINE_BASE_URL
               value: "http://redline.edc-v.svc.cluster.local:8081/api/ui"
-            - name: CONSUMER_DID
-              value: "did:web:identityhub.edc-v.svc.cluster.local%3A7083:demo-consumer"
-            - name: PROVIDER_DID
-              value: "did:web:identityhub.edc-v.svc.cluster.local%3A7083:demo-provider"
           command:
             - sh
             - -c
@@ -64,75 +60,62 @@ spec:
               echo "================================================"
 
               TM_BASE_URL="http://tenant-manager.edc-v.svc.cluster.local:8080"
-  
+
               echo "Resolving CFM dataspace profile IDs..."
-  
               PROFILES_JSON=$(curl -sf "$TM_BASE_URL/api/v1alpha1/dataspace-profiles")
-  
-              echo "Tenant Manager profiles:"
-              echo "$PROFILES_JSON" | jq '.[] | {id: .id, name: .properties.name, properties: .properties}'
-  
-              CATENAX_PROFILE_ID=$(echo "$PROFILES_JSON" | jq -r '.[] | select(.properties.name == "Catena-X") | .id' | head -n 1)
-              BIKEX_PROFILE_ID=$(echo "$PROFILES_JSON" | jq -r '.[] | select(.properties.name == "Bike-X") | .id' | head -n 1)
-  
-              if [ -z "$CATENAX_PROFILE_ID" ] || [ "$CATENAX_PROFILE_ID" = "null" ]; then
-              echo "Could not resolve Catena-X CFM dataspace profile ID"
-              exit 1
+              AUTO_PROFILE_ID=$(echo "$PROFILES_JSON" | jq -r '.[] | select(.properties.name == "Battery-Auto") | .id' | head -n 1)
+              INDUSTRIAL_PROFILE_ID=$(echo "$PROFILES_JSON" | jq -r '.[] | select(.properties.name == "Battery-Industrial") | .id' | head -n 1)
+
+              for v in "$AUTO_PROFILE_ID" "$INDUSTRIAL_PROFILE_ID"; do
+                if [ -z "$v" ] || [ "$v" = "null" ]; then
+                  echo "Could not resolve the battery dataspace profiles from CFM"
+                  exit 1
+                fi
+              done
+              echo "Battery-Auto CFM profile ID: $AUTO_PROFILE_ID"
+              echo "Battery-Industrial CFM profile ID: $INDUSTRIAL_PROFILE_ID"
+
+              # Idempotency: skip if the dataspaces already exist (job re-runs)
+              EXISTING=$(curl -sf "$REDLINE_BASE_URL/dataspaces" | jq -r '.[].name' || true)
+              if echo "$EXISTING" | grep -qx "Battery-Auto"; then
+                echo "Battery dataspaces already exist in Redline, nothing to do"
+                exit 0
               fi
-  
-              if [ -z "$BIKEX_PROFILE_ID" ] || [ "$BIKEX_PROFILE_ID" = "null" ]; then
-              echo "Could not resolve Bike-X CFM dataspace profile ID"
-              exit 1
-              fi
 
-              echo "Catena-X CFM profile ID: $CATENAX_PROFILE_ID"
-              echo "Bike-X CFM profile ID: $BIKEX_PROFILE_ID"
-
-
-
-              # Create Service Provider
               echo "Creating Service Provider..."
-              SP_RESPONSE=$(curl -sf -X POST "$REDLINE_BASE_URL/service-providers" \
+              SP_ID=$(curl -sf -X POST "$REDLINE_BASE_URL/service-providers" \
                 -H "Content-Type: application/json" \
-                -d '{
-                  "name": "JAD Service Provider"
-                }')
+                -d '{"name": "Battery Passport Network Operator"}' | jq -r '.id')
+              echo "Service Provider $SP_ID created"
 
-              SP_ID=$(echo "$SP_RESPONSE" | jq -r '.id')
-              echo "Service Provider with ID $SP_ID created successfully"
-              
-              # Create Dataspace
-              echo "Creating Dataspace..."
-              DATASPACE_RESPONSE=$(curl -sf -X POST "$REDLINE_BASE_URL/dataspaces" \
+              echo "Creating Battery-Auto dataspace..."
+              curl -sf -X POST "$REDLINE_BASE_URL/dataspaces" \
                 -H "content-type: application/json" \
                 -d '{
-                  "name": "Catena-X",
+                  "name": "Battery-Auto",
                   "properties": {
-                    "description": "  Data ecosystem for the automotive industry",
-                     "cfmDataspaceProfileId": "'"$CATENAX_PROFILE_ID"'",
-                     "credentialType": "CatenaMembershipCredential",
-                     "termsAndConditions": "Catena-X Terms and Conditions\n\n1. Membership\nAll participants must hold a valid CatenaMembershipCredential.\n\n2. Data Usage\nData shared within Catena-X must comply with the IDSA Data Sharing Agreement.\n\n3. Liability\nParticipants are responsible for the accuracy of data they share."
+                    "description": "EV and mobility battery dataspace: battery passports and live state of health of EV batteries",
+                    "cfmDataspaceProfileId": "'"$AUTO_PROFILE_ID"'",
+                    "credentialType": "AutoBatteryMembershipCredential",
+                    "legitimateInterestCredentialType": "BatteryLegitimateInterestCredential",
+                    "termsAndConditions": "Battery-Auto Terms and Conditions\n\n1. Membership\nAll participants must hold a valid AutoBatteryMembershipCredential.\n\n2. Restricted data\nDetailed composition, dismantling information and individual battery data (Annex XIII points 2 and 4 of Regulation (EU) 2023/1542) are only shared with participants holding a BatteryLegitimateInterestCredential.\n\n3. Liability\nEach economic operator is responsible for keeping its battery passports accurate, complete and up to date (Art. 77(4))."
                   }
-                }')
-              DATASPACE_ID=$(echo "$DATASPACE_RESPONSE" | jq -r '.id')
-              echo "Dataspace $DATASPACE_ID created successfully"
-              
-              # Create a second Dataspace: Bike-X
-              echo "Creating Bike-X Dataspace..."
-              BIKEX_RESPONSE=$(curl -sf -X POST "$REDLINE_BASE_URL/dataspaces" \
-                  -H "content-type: application/json" \
-                  -d '{
-                    "name": "Bike-X",
-                    "properties": {
-                      "description": "A Bicycle-Industry Dataspace",
-                      "cfmDataspaceProfileId": "'"$BIKEX_PROFILE_ID"'",
-                      "credentialType": "BikeMembershipCredential",
-                      "termsAndConditions": "Bike-X Terms and Conditions\n\n1. Membership\nAll participants must hold a valid BikeMembershipCredential.\n\n2. Data Usage\nData shared within Bike-X must relate to bicycle industry operations.\n\n3. Liability\nParticipants are responsible for the accuracy of product and supply chain data they share."
-                    }
-                  }')
-              BIKEX_ID=$(echo "$BIKEX_RESPONSE" | jq -r '.id')
-              echo "Bike-X Dataspace $BIKEX_ID created successfully"
-              
+                }' | jq -r '"Battery-Auto dataspace \(.id) created"'
+
+              echo "Creating Battery-Industrial dataspace..."
+              curl -sf -X POST "$REDLINE_BASE_URL/dataspaces" \
+                -H "content-type: application/json" \
+                -d '{
+                  "name": "Battery-Industrial",
+                  "properties": {
+                    "description": "Industrial battery and materials dataspace: industrial battery passports and supplier material declarations from steel and component makers",
+                    "cfmDataspaceProfileId": "'"$INDUSTRIAL_PROFILE_ID"'",
+                    "credentialType": "IndustrialBatteryMembershipCredential",
+                    "legitimateInterestCredentialType": "BatteryLegitimateInterestCredential",
+                    "termsAndConditions": "Battery-Industrial Terms and Conditions\n\n1. Membership\nAll participants must hold a valid IndustrialBatteryMembershipCredential.\n\n2. Material declarations\nSuppliers declare mass, carbon footprint, recycled content and substances of concern of the components they deliver, and keep them up to date.\n\n3. Restricted data\nIndividual battery data is only shared with participants holding a BatteryLegitimateInterestCredential."
+                  }
+                }' | jq -r '"Battery-Industrial dataspace \(.id) created"'
+
               echo "================================================"
               echo "Redline Seeding Complete"
               echo "================================================"

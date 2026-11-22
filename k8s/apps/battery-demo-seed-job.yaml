@@ -1,0 +1,237 @@
+#
+# Copyright (c) 2026 Metaform Systems, Inc.
+#
+# This program and the accompanying materials are made available under the
+# terms of the Apache License, Version 2.0 which is available at
+# https://www.apache.org/licenses/LICENSE-2.0
+#
+# SPDX-License-Identifier: Apache-2.0
+#
+# Contributors:
+#      Metaform Systems, Inc. - initial API and implementation
+#
+
+# Onboards the six (fictional) companies of the Battery Passport Network through Redline and publishes the
+# starting data: steel and component declarations, an industrial battery passport and three EV battery passports.
+# Every step is idempotent, so the job can be re-run. Repurposing (UC1) is left to the user: it is a decision.
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: battery-demo-seed
+  namespace: edc-v
+  labels:
+    app: battery-demo-seed
+    platform: edcv
+    type: edcv-job
+spec:
+  backoffLimit: 3
+  template:
+    metadata:
+      labels:
+        app: battery-demo-seed
+        platform: edcv
+        type: edcv-job
+    spec:
+      restartPolicy: OnFailure
+      initContainers:
+        - name: wait-for-redline
+          image: curlimages/curl:latest
+          command:
+            - sh
+            - -c
+            - |
+              until curl -sf http://redline.edc-v.svc.cluster.local:8081/api/public/health; do
+                echo "Waiting for Redline..."; sleep 5
+              done
+      containers:
+        - name: seed
+          image: badouralix/curl-jq
+          env:
+            - name: R
+              value: "http://redline.edc-v.svc.cluster.local:8081/api/ui"
+            - name: DID_PREFIX
+              value: "did:web:identityhub.edc-v.svc.cluster.local%3A7083:"
+          command:
+            - sh
+            - -c
+            - |
+              set -eu
+              J='Content-Type: application/json'
+              log() { echo "[$(date -u +%H:%M:%S)] $*"; }
+
+              SP=$(curl -sf "$R/service-providers" | jq -r '.[0].id')
+              AUTO=$(curl -sf "$R/dataspaces" | jq -r '.[] | select(.name=="Battery-Auto") | .id')
+              IND=$(curl -sf "$R/dataspaces" | jq -r '.[] | select(.name=="Battery-Industrial") | .id')
+              [ -n "$SP" ] && [ -n "$AUTO" ] && [ -n "$IND" ] || { echo "redline-seed must run first"; exit 1; }
+              log "Service provider $SP, Battery-Auto=$AUTO, Battery-Industrial=$IND"
+
+              # ---------------------------------------------------------------- onboarding
+              # onboard <name> <identifier> <dataspaceId> <roles-json> -> prints "<tenantId> <participantId>"
+              onboard() {
+                existing=$(curl -sf "$R/service-providers/$SP/tenants" | jq -r --arg n "$1" '.[] | select(.name==$n) | "\(.id) \(.participants[0].id)"' | head -n1)
+                if [ -n "$existing" ]; then echo "$existing"; return; fi
+                body=$(jq -n --arg n "$1" --argjson ds "$3" --argjson roles "$4" \
+                  '{tenantName:$n, dataspaceInfos:[{dataspaceId:$ds, agreementTypes:[], roles:$roles}], properties:{description:"Battery Passport Network demo company", country:"BE"}}')
+                tenant=$(curl -sf -X POST "$R/service-providers/$SP/tenants" -H "$J" -d "$body")
+                tid=$(echo "$tenant" | jq -r '.id'); pid=$(echo "$tenant" | jq -r '.participants[0].id')
+                curl -sf -X POST "$R/service-providers/$SP/tenants/$tid/participants/$pid/deployments" -H "$J" \
+                  -d "$(jq -n --argjson p "$pid" --arg id "$DID_PREFIX$2" '{participantId:$p, identifier:$id}')" > /dev/null
+                echo "$tid $pid"
+              }
+
+              wait_active() { # <tenantId> <participantId> <name>
+                i=0
+                until curl -sf "$R/service-providers/$SP/tenants/$1/participants/$2" | jq -e '(.agents | length) > 0 and all(.agents[]; .state=="ACTIVE")' > /dev/null; do
+                  i=$((i+1)); [ $i -gt 90 ] && { echo "$3 did not become active"; exit 1; }
+                  sleep 4
+                done
+                curl -sf -X POST "$R/service-providers/$SP/tenants/$1/participants/$2/dataplanes" > /dev/null || true
+                log "$3 is active (tenant $1, participant $2)"
+              }
+
+              join() { # <tenantId> <participantId> <dataspaceId> <roles-json> <name>
+                if curl -sf "$R/service-providers/$SP/tenants/$1/participants/$2/dataspaces" | jq -e --argjson ds "$3" 'any(.[]; .id==$ds)' > /dev/null; then
+                  return
+                fi
+                curl -sf -X POST "$R/service-providers/$SP/tenants/$1/participants/$2/dataspaces/$3/join" -H "$J" \
+                  -d "$(jq -n --argjson r "$4" '{roles:$r}')" > /dev/null
+                log "$5 joined dataspace $3 with roles $4"
+              }
+
+              partner() { # <tenantId> <participantId> <dataspaceId> <partner identifier> <nickname>
+                if curl -sf "$R/service-providers/$SP/tenants/$1/participants/$2/partners/$3" | jq -e --arg d "$DID_PREFIX$4" 'any(.[]; .identifier==$d)' > /dev/null; then
+                  return
+                fi
+                curl -sf -X POST "$R/service-providers/$SP/tenants/$1/participants/$2/partners/$3" -H "$J" \
+                  -d "$(jq -n --arg d "$DID_PREFIX$4" --arg n "$5" '{identifier:$d, nickname:$n}')" > /dev/null
+              }
+
+              set -- $(onboard "VoltaMotors" "voltamotors" "$AUTO" '["manufacturer"]');            VOLTA_T=$1; VOLTA_P=$2
+              set -- $(onboard "HelixSteel" "helixsteel" "$IND" '["supplier"]');                    HELIX_T=$1; HELIX_P=$2
+              set -- $(onboard "FrameForge" "frameforge" "$IND" '["supplier"]');                    FRAME_T=$1; FRAME_P=$2
+              set -- $(onboard "Cellara Energy" "cellara-energy" "$IND" '["manufacturer"]');        CELL_T=$1; CELL_P=$2
+              set -- $(onboard "RenewCell" "renewcell" "$IND" '["manufacturer"]');                  RENEW_T=$1; RENEW_P=$2
+              set -- $(onboard "BuildWell Construction" "buildwell" "$IND" '["legitimate-interest"]'); BUILD_T=$1; BUILD_P=$2
+
+              wait_active "$VOLTA_T" "$VOLTA_P" VoltaMotors
+              wait_active "$HELIX_T" "$HELIX_P" HelixSteel
+              wait_active "$FRAME_T" "$FRAME_P" FrameForge
+              wait_active "$CELL_T" "$CELL_P" "Cellara Energy"
+              wait_active "$RENEW_T" "$RENEW_P" RenewCell
+              wait_active "$BUILD_T" "$BUILD_P" "BuildWell Construction"
+
+              # RenewCell is a repurposer: it joins the automotive dataspace with a legitimate interest (UC1)
+              join "$RENEW_T" "$RENEW_P" "$AUTO" '["legitimate-interest"]' RenewCell
+
+              partner "$VOLTA_T" "$VOLTA_P" "$AUTO" renewcell "RenewCell"
+              partner "$RENEW_T" "$RENEW_P" "$AUTO" voltamotors "VoltaMotors"
+              partner "$RENEW_T" "$RENEW_P" "$IND" frameforge "FrameForge"
+              partner "$RENEW_T" "$RENEW_P" "$IND" cellara-energy "Cellara Energy"
+              partner "$HELIX_T" "$HELIX_P" "$IND" frameforge "FrameForge"
+              partner "$HELIX_T" "$HELIX_P" "$IND" cellara-energy "Cellara Energy"
+              partner "$FRAME_T" "$FRAME_P" "$IND" helixsteel "HelixSteel"
+              partner "$FRAME_T" "$FRAME_P" "$IND" cellara-energy "Cellara Energy"
+              partner "$FRAME_T" "$FRAME_P" "$IND" renewcell "RenewCell"
+              partner "$CELL_T" "$CELL_P" "$IND" helixsteel "HelixSteel"
+              partner "$CELL_T" "$CELL_P" "$IND" frameforge "FrameForge"
+              partner "$CELL_T" "$CELL_P" "$IND" buildwell "BuildWell Construction"
+              partner "$BUILD_T" "$BUILD_P" "$IND" cellara-energy "Cellara Energy"
+              partner "$BUILD_T" "$BUILD_P" "$IND" renewcell "RenewCell"
+              log "Partners registered"
+
+              # ---------------------------------------------------------------- data products
+              battery() { echo "$R/service-providers/$SP/tenants/$1/participants/$2/battery"; }
+
+              # find_product <tenantId> <participantId> <kind> <title> -> resourceId|empty
+              find_product() {
+                curl -sf "$(battery "$1" "$2")/products?kind=$3" | jq -r --arg t "$4" '[.[] | select(.title==$t)][0] | if . == null then "" else "\(.id) \(.resourceId)" end'
+              }
+
+              # create <tenantId> <participantId> <kind> <title> <endpoint> <json> -> "id resourceId"
+              create() {
+                found=$(find_product "$1" "$2" "$3" "$4")
+                if [ -n "$found" ]; then echo "$found"; return; fi
+                curl -sf -X POST "$(battery "$1" "$2")/$5" -H "$J" -d "$6" | jq -r '"\(.id) \(.resourceId)"'
+              }
+
+              # sync with retries: credentials of freshly onboarded companies can take a moment
+              sync() { # <tenantId> <participantId> <productId> <name>
+                i=0
+                while :; do
+                  out=$(curl -s -X POST "$(battery "$1" "$2")/products/$3/sync")
+                  if echo "$out" | jq -e '.inputsComplete == true' > /dev/null 2>&1; then
+                    log "$4 synced: $(echo "$out" | jq -c '{version: .publishedVersion, kgCo2ePerUnit: .totalKgCo2ePerUnit}')"
+                    return
+                  fi
+                  i=$((i+1)); [ $i -gt 15 ] && { log "WARNING: $4 not complete yet, the background sync will retry: $out"; return; }
+                  sleep 10
+                done
+              }
+
+              # UC2 tier 1: HelixSteel publishes its steel coil declaration
+              STEEL_SPEC=$(jq -n --argjson ds "$IND" '{dataspaceId:$ds, spec:{
+                component:"Hot-dip galvanised steel coil DX54D+Z", unit:"kg", massKgPerUnit:1,
+                productionSite:"Ghent, BE", steelRoute:"Electric arc furnace, 75 % scrap",
+                ownProcessKgCo2ePerUnit:0.68,
+                materials:[{material:"steel", massKg:0.986, recycledShare:0.75}, {material:"zinc", massKg:0.014, recycledShare:0.2}],
+                substancesOfConcern:[{name:"Lead", casNumber:"7439-92-1", concentrationPercent:0.008}],
+                methodology:"ISO 14067:2018, cradle-to-gate, worldsteel LCI methodology", verification:"Third-party verified (demo)"}}')
+              set -- $(create "$HELIX_T" "$HELIX_P" MATERIAL_DECLARATION "Hot-dip galvanised steel coil DX54D+Z" declarations "$STEEL_SPEC"); STEEL_ASSET=$2
+              log "HelixSteel declaration: $STEEL_ASSET"
+
+              # UC2 tier 2: FrameForge's enclosure and rack, both made from HelixSteel coil
+              ENCL_SPEC=$(jq -n --argjson ds "$IND" --arg did "${DID_PREFIX}helixsteel" --arg a "$STEEL_ASSET" '{dataspaceId:$ds, spec:{
+                component:"Press-hardened steel battery enclosure", unit:"piece", massKgPerUnit:85, productionSite:"Liege, BE",
+                ownProcessKgCo2ePerUnit:21.5, methodology:"ISO 14067:2018, cradle-to-gate", verification:"Self-declared"},
+                inputs:[{component:"Steel coil", providerDid:$did, assetId:$a, quantity:92}]}')
+              set -- $(create "$FRAME_T" "$FRAME_P" MATERIAL_DECLARATION "Press-hardened steel battery enclosure" declarations "$ENCL_SPEC"); ENCL_ID=$1; ENCL_ASSET=$2
+              RACK_SPEC=$(jq -n --argjson ds "$IND" --arg did "${DID_PREFIX}helixsteel" --arg a "$STEEL_ASSET" '{dataspaceId:$ds, spec:{
+                component:"Galvanised steel storage rack", unit:"piece", massKgPerUnit:140, productionSite:"Liege, BE",
+                ownProcessKgCo2ePerUnit:12, methodology:"ISO 14067:2018, cradle-to-gate", verification:"Self-declared"},
+                inputs:[{component:"Steel coil", providerDid:$did, assetId:$a, quantity:150}]}')
+              set -- $(create "$FRAME_T" "$FRAME_P" MATERIAL_DECLARATION "Galvanised steel storage rack" declarations "$RACK_SPEC"); RACK_ID=$1; RACK_ASSET=$2
+              sync "$FRAME_T" "$FRAME_P" "$ENCL_ID" "FrameForge enclosure"
+              sync "$FRAME_T" "$FRAME_P" "$RACK_ID" "FrameForge rack"
+
+              # UC2 tier 3 + UC3: Cellara's industrial battery passport with live state of health
+              CELL_SPEC=$(jq -n --argjson ds "$IND" --arg did "${DID_PREFIX}frameforge" --arg a "$ENCL_ASSET" '{dataspaceId:$ds, withSohStream:true, spec:{
+                batteryId:"CEL-GS280-2026-0001", batteryModel:"Cellara GridStack 280", category:"INDUSTRIAL",
+                manufacturingPlace:"Antwerp, BE", weightKg:2950, chemistry:"LFP", ratedCapacityAh:280, nominalVoltageV:768,
+                ratedEnergyKWh:215, expectedLifetimeCycles:6000, ownProcessKgCo2ePerUnit:11800,
+                methodology:"Commission Delegated Regulation methodology (draft), cradle-to-gate excl. use phase",
+                materials:[
+                  {material:"lithium", massKg:24, recycledShare:0.06},
+                  {material:"graphite", massKg:210, recycledShare:0.0},
+                  {material:"copper", massKg:95, recycledShare:0.3},
+                  {material:"aluminium", massKg:120, recycledShare:0.45}],
+                substancesOfConcern:[{name:"Lithium hexafluorophosphate", casNumber:"21324-40-3", location:"electrolyte"}],
+                dismantling:{manual:"https://example.com/cellara/gridstack280/dismantling", steps:["Isolate HV and lock out","Remove enclosure covers (M8, 24x)","Disconnect module busbars","Lift modules (4 x 610 kg)"], tools:["Insulated torque wrench","Module lifting frame"]},
+                performance:{roundTripEfficiency:0.94, capacityFadeLimit:"70 % SoH", warrantyYears:12}},
+                inputs:[{component:"Battery enclosure", providerDid:$did, assetId:$a, quantity:4}]}')
+              set -- $(create "$CELL_T" "$CELL_P" PASSPORT "CEL-GS280-2026-0001" passports "$CELL_SPEC"); CELL_ID=$1
+              sync "$CELL_T" "$CELL_P" "$CELL_ID" "Cellara passport"
+
+              # UC1 sources: VoltaMotors EV battery passports with live state of health
+              ev() { # <batteryId> <soh> <cycles> <manufacturingDate>
+                jq -n --argjson ds "$AUTO" --arg id "$1" --argjson soh "$2" --argjson cyc "$3" --arg d "$4" '{dataspaceId:$ds, withSohStream:true, spec:{
+                  batteryId:$id, batteryModel:"VoltaMotors VX-80 pack", category:"EV", manufacturingDate:$d,
+                  manufacturingPlace:"Zwickau, DE", weightKg:470, chemistry:"NMC811", ratedCapacityAh:200, nominalVoltageV:400,
+                  ratedEnergyKWh:80, expectedLifetimeCycles:1500, ownProcessKgCo2ePerUnit:5900,
+                  initialStateOfHealth:$soh, initialCycleCount:$cyc,
+                  methodology:"Commission Delegated Regulation methodology (draft)",
+                  materials:[
+                    {material:"nickel", massKg:32, recycledShare:0.08}, {material:"cobalt", massKg:4.1, recycledShare:0.16},
+                    {material:"lithium", massKg:7.2, recycledShare:0.06}, {material:"manganese", massKg:3.9, recycledShare:0.0},
+                    {material:"graphite", massKg:55, recycledShare:0.0}, {material:"aluminium", massKg:90, recycledShare:0.4},
+                    {material:"copper", massKg:25, recycledShare:0.3}, {material:"steel", massKg:18, recycledShare:0.3}],
+                  substancesOfConcern:[{name:"Lithium hexafluorophosphate", casNumber:"21324-40-3", location:"electrolyte"}, {name:"Cobalt", casNumber:"7440-48-4", location:"cathode"}],
+                  dismantling:{manual:"https://example.com/voltamotors/vx80/dismantling", steps:["Discharge to < 60 V","Remove lid (36 screws)","Unplug BMS harness","Remove 12 modules"]},
+                  performance:{roundTripEfficiency:0.93, capacityFadeLimit:"70 % SoH"}}}'
+              }
+              set -- $(create "$VOLTA_T" "$VOLTA_P" PASSPORT "VM-EV-2023-0412" passports "$(ev VM-EV-2023-0412 86.5 640 2023-03-14)")
+              set -- $(create "$VOLTA_T" "$VOLTA_P" PASSPORT "VM-EV-2023-0587" passports "$(ev VM-EV-2023-0587 82.1 910 2023-05-02)")
+              set -- $(create "$VOLTA_T" "$VOLTA_P" PASSPORT "VM-EV-2022-0733" passports "$(ev VM-EV-2022-0733 66.0 1450 2022-11-21)")
+              log "VoltaMotors EV passports published"
+
+              log "Battery demo seeding complete"

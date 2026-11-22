@@ -35,3 +35,10 @@ data:
   TENANT-MANAGER_URL: "http://tenant-manager.edc-v.svc.cluster.local:8080"
   SIGLET_URL: "http://siglet.edc-v.svc.cluster.local:8080"
   CORS_ALLOWED_ORIGIN: "http://ui.localhost"
+
+  # Battery Passport Network
+  BATTERY_DATAPLANE_INTERNAL_URL: "http://dataplane.edc-v.svc.cluster.local:8083/api/control/battery"
+  BATTERY_DATAPLANE_DATA_URL: "http://dataplane.edc-v.svc.cluster.local:8188/api/battery/data"
+  BATTERY_PUBLIC_PASSPORT_URL: "http://dp.localhost/passport/api/passport/passports"
+  BATTERY_SYNC_INTERVAL_MS: "60000"
+  BATTERY_MIN_SOH: "70"
