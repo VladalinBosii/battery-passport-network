@@ -137,7 +137,8 @@ one-line command for it).
 2. **UC2, supply chain roll-up.** In the same passport, *Supply chain contributions* shows FrameForge's enclosure
    (which itself contains HelixSteel coil). Switch to HelixSteel → *My battery data* → steel coil → change
    *Own process kg CO₂e* from 0.68 to 0.45 ("we switched to green electricity") → *Publish new version*.
-   Back as Cellara, press *Sync suppliers now* (or wait for the 60 s background sync, twice: steel → enclosure → passport).
+   The change travels one tier per sync round: within about a minute FrameForge's enclosure gets a new version,
+   then press *Sync suppliers now* on Cellara's passport (or wait for the next background round).
    The passport's carbon footprint and version change. Nobody exchanged a file.
 3. **Access levels.** As FrameForge open *Network*: no EV passports are listed, because FrameForge does not hold
    the legitimate-interest credential of the automotive dataspace.

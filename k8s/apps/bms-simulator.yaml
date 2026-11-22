@@ -50,8 +50,10 @@ spec:
                   key: apikey
             - name: INTERVAL_SECONDS
               value: "15"
+            # 0.1 simulated day per 15 s tick: about 0.7 SoH points per hour on an EV pack, so the demo batteries
+            # stay above the 70 % repurposing threshold for a working day. Raise it to show ageing faster.
             - name: SIM_DAYS_PER_TICK
-              value: "2"
+              value: "0.1"
           volumeMounts:
             - name: script
               mountPath: /app
