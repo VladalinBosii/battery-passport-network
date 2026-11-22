@@ -303,7 +303,11 @@ kubectl create configmap bms-simulator-script -n "$NS" \
   --dry-run=client -o yaml | kubectl apply -f -
 apply_file "$APPS_DIR/bms-simulator.yaml"
 wait_deployment "bms-simulator"
-apply_seed_job "$APPS_DIR/battery-demo-seed-job.yaml" "battery-demo-seed"
+if [ "${BATTERY_DEMO_SEED:-1}" = "1" ]; then
+  apply_seed_job "$APPS_DIR/battery-demo-seed-job.yaml" "battery-demo-seed"
+else
+  echo "Skipping demo companies (BATTERY_DEMO_SEED=0): register them in the portal."
+fi
 
 log "10/10 UI"
 apply_file "$APPS_DIR/ui.yaml"
