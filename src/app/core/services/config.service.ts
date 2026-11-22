@@ -8,6 +8,8 @@ export interface AppConfig {
   apiUrl: string;
   defaultServiceProviderId?: number;
   participantIdentifierPrefix?: string;
+  /** base URL of the public passport API (QR code target), e.g. http://dp.localhost/passport/api/passport/passports */
+  publicPassportUrl?: string;
   appName: string;
   version: string;
   features: {

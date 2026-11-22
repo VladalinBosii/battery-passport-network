@@ -1,5 +1,5 @@
 .hero-gradient {
-  background: linear-gradient(135deg, #0891B2 0%, #06B6D4 100%);
+  background: linear-gradient(135deg, #047857 0%, #10B981 100%);
 }
 
 .feature-card {
@@ -12,16 +12,16 @@
 }
 
 .step-number {
-  background: linear-gradient(135deg, #0891B2 0%, #22D3EE 100%);
+  background: linear-gradient(135deg, #047857 0%, #34D399 100%);
   box-shadow: 0 4px 14px 0 rgba(8, 145, 178, 0.3);
 }
 
 .cta-button {
-  background: linear-gradient(135deg, #0891B2 0%, #06B6D4 100%);
+  background: linear-gradient(135deg, #047857 0%, #10B981 100%);
   box-shadow: 0 4px 14px 0 rgba(8, 145, 178, 0.3);
 
   &:hover {
-    background: linear-gradient(135deg, #0E7490 0%, #0891B2 100%);
+    background: linear-gradient(135deg, #065F46 0%, #047857 100%);
     transform: translateY(-2px);
     box-shadow: 0 8px 25px 0 rgba(8, 145, 178, 0.4);
   }

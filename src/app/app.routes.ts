@@ -58,6 +58,16 @@ export const routes: Routes = [
         canActivate: [AuthGuard]
     },
     {
+        path: 'battery',
+        loadChildren: () => import('./features/battery/battery.routes').then(m => m.BATTERY_ROUTES),
+        canActivate: [AuthGuard]
+    },
+    {
+        // public passport page behind the QR code: no login
+        path: 'p/:id',
+        loadComponent: () => import('./features/battery/public-passport.component').then(m => m.PublicPassportComponent)
+    },
+    {
         path: '**',
         redirectTo: ''
     }

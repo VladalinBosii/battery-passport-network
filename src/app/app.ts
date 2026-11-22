@@ -29,7 +29,7 @@ export class App implements OnInit, OnDestroy {
     availableParticipants: SelectedParticipant[] = [];
     currentParticipantId: number | null = null;
 
-    title = 'DataSpace Portal';
+    title = 'Battery Passport Network';
     isMobileMenuOpen = false;
     isUserMenuOpen = false;
     isNotificationsOpen = false;
@@ -58,7 +58,7 @@ export class App implements OnInit, OnDestroy {
         ).subscribe((event: NavigationEnd) => {
             const url = event.urlAfterRedirects.split('?')[0];
             const hideShellPaths = ['/', '/customers', '/customers/', '/registration', '/customers/registration', '/success', '/customers/success', '/login', '/customers/login', '/role-error', '/customers/role-error'];
-            this.showAppShell = !hideShellPaths.includes(url) && !url.startsWith('/customers/registration') && !url.startsWith('/customers/success') && !url.startsWith('/customers/login') && !url.startsWith('/login');
+            this.showAppShell = !hideShellPaths.includes(url) && !url.startsWith('/p/') && !url.startsWith('/customers/p/') && !url.startsWith('/customers/registration') && !url.startsWith('/customers/success') && !url.startsWith('/customers/login') && !url.startsWith('/login');
 
             if (this.authService.isAuthenticated()) {
                 const returnUrl = localStorage.getItem('returnUrl');
@@ -79,7 +79,7 @@ export class App implements OnInit, OnDestroy {
 
         const currentUrl = this.router.url.split('?')[0];
         const hideShellPaths = ['/', '/customers', '/customers/', '/registration', '/customers/registration', '/success', '/customers/success', '/login', '/customers/login', '/role-error', '/customers/role-error'];
-        this.showAppShell = !hideShellPaths.includes(currentUrl) && !currentUrl.startsWith('/customers/registration') && !currentUrl.startsWith('/customers/success') && !currentUrl.startsWith('/customers/login') && !currentUrl.startsWith('/login');
+        this.showAppShell = !hideShellPaths.includes(currentUrl) && !currentUrl.startsWith('/p/') && !currentUrl.startsWith('/customers/p/') && !currentUrl.startsWith('/customers/registration') && !currentUrl.startsWith('/customers/success') && !currentUrl.startsWith('/customers/login') && !currentUrl.startsWith('/login');
     }
 
     toggleTheme(): void {

@@ -4,14 +4,13 @@
         <div class="text-center">
             <div class="flex justify-center mb-4">
                 <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" class="h-16 w-16">
-  <rect width="100" height="100" rx="22" fill="var(--primary, #0891B2)"/>
-  <circle cx="50" cy="28" r="10" fill="white"/>
-  <circle cx="26" cy="70" r="10" fill="white"/>
-  <circle cx="74" cy="70" r="10" fill="white"/>
-  <path d="M50 38 L29 61 M50 38 L71 61 M36 70 L64 70" stroke="white" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect width="100" height="100" rx="22" fill="var(--primary, #047857)"/>
+<rect x="22" y="30" width="50" height="40" rx="7" fill="none" stroke="white" stroke-width="6"/>
+<rect x="74" y="42" width="6" height="16" rx="2" fill="white"/>
+<path d="M50 36 L38 52 H48 L44 64 L58 47 H48 Z" fill="white"/>
 </svg>
             </div>
-            <h2 class="text-3xl font-bold text-gray-900">Join the DataSpace</h2>
+            <h2 class="text-3xl font-bold text-gray-900">Join the Battery Passport Network</h2>
             <p class="mt-1 text-sm font-medium text-primary-600 tracking-wide">Standardized data sharing, simplified</p>
             <p class="mt-2 text-sm text-gray-600">
                 Register your organisation and securely access the dataspace's live data-sharing ecosystem
@@ -163,6 +162,14 @@
                             <p>You must select a DataSpace to continue</p>
                         </div>
                     </div>
+
+                    <div class="mt-4">
+                        <label for="role" class="form-label">Your role in this dataspace</label>
+                        <select id="role" formControlName="role" class="form-input">
+                            <option *ngFor="let r of roleOptions" [value]="r.value">{{ r.label }}</option>
+                        </select>
+                        <p class="mt-1 text-xs text-gray-500">The legitimate-interest role gives access to restricted passport data (Annex XIII points 2 and 4) once the operator has verified it.</p>
+                    </div>
                 </div>
 
                 <!-- Step 2: Register Company (Identifier) -->
@@ -196,6 +203,13 @@
 
                 <!-- Step 3: Insert Company Data -->
                 <div *ngIf="currentStep === 3" class="space-y-6">
+                    <div *ngIf="isJoinMode" class="p-4 rounded-lg border border-primary-200 bg-primary-50">
+                        <label for="joinRole" class="form-label">Your role in {{ selectedDataspace?.name }}</label>
+                        <select id="joinRole" formControlName="role" class="form-input">
+                            <option *ngFor="let r of roleOptions" [value]="r.value">{{ r.label }}</option>
+                        </select>
+                        <p class="mt-1 text-xs text-gray-600">Repurposers join the automotive dataspace with the legitimate-interest role to read EV battery passports and their state of health.</p>
+                    </div>
                     <div class="bg-primary-50 border border-primary-200 rounded-lg p-4 mb-6">
                         <div class="flex items-center">
                             <svg class="w-6 h-6 text-primary-600 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">

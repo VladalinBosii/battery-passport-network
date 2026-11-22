@@ -1,0 +1,95 @@
+import { Injectable, inject } from '@angular/core';
+import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
+import { Observable, throwError } from 'rxjs';
+import { catchError } from 'rxjs/operators';
+import { ConfigService } from './config.service';
+import { AuthService } from './auth.service';
+import {
+    DiscoveredProduct, InputSpec, ProductDetail, ProductKind, ProductSummary, RemoteData,
+    RepurposeRequest, RepurposeResult, SyncResult
+} from '../models/battery.model';
+
+/**
+ * Client for the Redline battery API. Every call is scoped to the currently selected participant.
+ */
+@Injectable({ providedIn: 'root' })
+export class BatteryService {
+    private http = inject(HttpClient);
+    private configService = inject(ConfigService);
+    private authService = inject(AuthService);
+
+    private get base(): string {
+        const user = this.authService.getRedlineUser();
+        if (!user) {
+            throw new Error('No participant selected');
+        }
+        const apiUrl = this.configService.config?.apiUrl || 'http://localhost:3001/api/ui';
+        return `${apiUrl}/service-providers/${user.providerId}/tenants/${user.tenantId}/participants/${user.participantId}/battery`;
+    }
+
+    /** Public passport page data: no login, served by the data plane (QR code target). */
+    publicPassportUrl(resourceId: string): string {
+        const base = this.configService.config?.publicPassportUrl || 'http://dp.localhost/passport/api/passport/passports';
+        return `${base}/${encodeURIComponent(resourceId)}/public`;
+    }
+
+    /** Link printed in the QR code: the portal's public passport page. */
+    publicPageUrl(resourceId: string): string {
+        return new URL(`p/${encodeURIComponent(resourceId)}`, document.baseURI).toString();
+    }
+
+    getPublicPassport(resourceId: string): Observable<Record<string, any>> {
+        return this.http.get<Record<string, any>>(this.publicPassportUrl(resourceId)).pipe(catchError(this.handleError));
+    }
+
+    listProducts(kind?: ProductKind): Observable<ProductSummary[]> {
+        const params = kind ? new HttpParams().set('kind', kind) : undefined;
+        return this.http.get<ProductSummary[]>(`${this.base}/products`, { params }).pipe(catchError(this.handleError));
+    }
+
+    getProduct(id: number, readings = 200): Observable<ProductDetail> {
+        return this.http.get<ProductDetail>(`${this.base}/products/${id}`, { params: { readings } }).pipe(catchError(this.handleError));
+    }
+
+    createDeclaration(dataspaceId: number, spec: Record<string, any>, inputs: InputSpec[]): Observable<ProductSummary> {
+        return this.http.post<ProductSummary>(`${this.base}/declarations`, { dataspaceId, spec, inputs }).pipe(catchError(this.handleError));
+    }
+
+    createPassport(dataspaceId: number, spec: Record<string, any>, inputs: InputSpec[], withSohStream = true): Observable<ProductSummary> {
+        return this.http.post<ProductSummary>(`${this.base}/passports`, { dataspaceId, spec, inputs, withSohStream }).pipe(catchError(this.handleError));
+    }
+
+    updateSpec(id: number, changes: Record<string, any>): Observable<ProductSummary> {
+        return this.http.put<ProductSummary>(`${this.base}/products/${id}/spec`, changes).pipe(catchError(this.handleError));
+    }
+
+    addInput(id: number, input: InputSpec): Observable<ProductSummary & { sync: SyncResult }> {
+        return this.http.post<ProductSummary & { sync: SyncResult }>(`${this.base}/products/${id}/inputs`, input).pipe(catchError(this.handleError));
+    }
+
+    sync(id: number): Observable<ProductSummary & { sync: SyncResult }> {
+        return this.http.post<ProductSummary & { sync: SyncResult }>(`${this.base}/products/${id}/sync`, {}).pipe(catchError(this.handleError));
+    }
+
+    discover(kind?: ProductKind): Observable<DiscoveredProduct[]> {
+        const params = kind ? new HttpParams().set('kind', kind) : undefined;
+        return this.http.get<DiscoveredProduct[]>(`${this.base}/discover`, { params }).pipe(catchError(this.handleError));
+    }
+
+    /** Fetches a partner's data product over the dataspace (contract + transfer handled by Redline). */
+    fetchRemote(assetId: string, providerDid: string, since?: number, limit?: number): Observable<RemoteData> {
+        let params = new HttpParams().set('providerDid', providerDid);
+        if (since !== undefined) params = params.set('since', since);
+        if (limit !== undefined) params = params.set('limit', limit);
+        return this.http.get<RemoteData>(`${this.base}/remote/${encodeURIComponent(assetId)}`, { params }).pipe(catchError(this.handleError));
+    }
+
+    repurpose(request: RepurposeRequest): Observable<RepurposeResult> {
+        return this.http.post<RepurposeResult>(`${this.base}/repurpose`, request).pipe(catchError(this.handleError));
+    }
+
+    private handleError(error: HttpErrorResponse): Observable<never> {
+        const message = error.error?.message || error.message || 'Request failed';
+        return throwError(() => new Error(message));
+    }
+}

@@ -1,26 +1,27 @@
 @use 'tailwindcss/base';
 @use 'tailwindcss/components';
 @use 'tailwindcss/utilities';
+@use 'styles/battery';
 
 :root {
-  /* DataSpace Cyan palette */
-  --color-primary-50:  rgb(236 254 255);
-  --color-primary-100: rgb(207 250 254);
-  --color-primary-200: rgb(165 243 252);
-  --color-primary-300: rgb(103 232 249);
-  --color-primary-400: rgb(34  211 238);
-  --color-primary-500: rgb(6   182 212);
-  --color-primary-600: rgb(8   145 178);   /* DataSpace primary cyan */
-  --color-primary-700: rgb(14  116 144);
-  --color-primary-800: rgb(21  94  117);
-  --color-primary-900: rgb(22  78  99);
+  /* Battery Passport Network: emerald (energy) palette */
+  --color-primary-50: rgb(236 253 245);
+  --color-primary-100: rgb(209 250 229);
+  --color-primary-200: rgb(167 243 208);
+  --color-primary-300: rgb(110 231 183);
+  --color-primary-400: rgb(52 211 153);
+  --color-primary-500: rgb(16 185 129);
+  --color-primary-600: rgb(5 150 105);
+  --color-primary-700: rgb(4 120 87);
+  --color-primary-800: rgb(6 95 70);
+  --color-primary-900: rgb(6 78 59);
 
-  --primary:       #0891B2;
-  --accent:        #06B6D4;
-  --primary-light: #22D3EE;
-  --primary-dark:  #0E7490;
-  --accent-light:  #67E8F9;
-  --accent-dark:   #0891B2;
+  --primary:       #047857;
+  --accent:        #10B981;
+  --primary-light: #34D399;
+  --primary-dark:  #065F46;
+  --accent-light:  #6EE7B7;
+  --accent-dark:   #047857;
 
   --gray-50:  #F9FAFB;
   --gray-100: #F3F4F6;

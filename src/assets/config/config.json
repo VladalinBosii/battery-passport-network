@@ -2,7 +2,8 @@
   "production": false,
   "apiUrl": "http://redline.localhost/api/ui",
   "redlineUrl": "http://redline.localhost",
-  "appName": "DataSpace Portal",
+  "appName": "Battery Passport Network",
+  "publicPassportUrl": "http://dp.localhost/passport/api/passport/passports",
   "version": "1.0.0",
   "features": {
     "enableMockData": false,

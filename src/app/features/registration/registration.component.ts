@@ -282,7 +282,7 @@ export class RegistrationComponent implements OnInit, AfterViewInit {
 
     private getDefaultDataspace(dataspaces: DataspaceResource[]): DataspaceResource {
         const catenaXByName = dataspaces.find(ds =>
-            ds.name?.toLowerCase().includes('catena')
+            ds.name?.toLowerCase().includes('industrial')
         );
         if (catenaXByName) {
             return catenaXByName;
@@ -304,8 +304,17 @@ export class RegistrationComponent implements OnInit, AfterViewInit {
         );
     }
 
+    /** Role in the selected dataspace; CFM issues role-bound credentials (legitimate interest) only for that role. */
+    readonly roleOptions = [
+        { value: 'manufacturer', label: 'Battery manufacturer / economic operator' },
+        { value: 'supplier', label: 'Material or component supplier (steel, housings, cells)' },
+        { value: 'legitimate-interest', label: 'Repurposer, recycler, repairer or operator (legitimate interest)' },
+        { value: 'member', label: 'Other member' }
+    ];
+
     private createForm(): FormGroup {
         return this.fb.group({
+            role: ['supplier'],
             dataspaceId: ['', [Validators.required]],
             companyIdentifier: [''],
             participantName: ['', [
@@ -491,7 +500,8 @@ export class RegistrationComponent implements OnInit, AfterViewInit {
                     providerId,
                     selected.tenantId,
                     selected.participantId,
-                    dataspaceId
+                    dataspaceId,
+                    [formValue.role || 'member']
                 ).subscribe({
                     next: () => {
                         this.isLoading = false;
@@ -529,7 +539,7 @@ export class RegistrationComponent implements OnInit, AfterViewInit {
                     {
                         dataspaceId: dataspaceId,
                         agreementTypes: [],
-                        roles: []
+                        roles: [formValue.role || 'member']
                     }
                 ],
                 ...(Object.keys(properties).length > 0 && { properties })

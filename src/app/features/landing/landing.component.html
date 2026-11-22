@@ -5,14 +5,13 @@
         <!-- Logo + name -->
         <div class="flex items-center space-x-3" (click)="logout()">
           <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" class="h-10 w-10 flex-shrink-0">
-  <rect width="100" height="100" rx="22" fill="var(--primary, #0891B2)"/>
-  <circle cx="50" cy="28" r="10" fill="white"/>
-  <circle cx="26" cy="70" r="10" fill="white"/>
-  <circle cx="74" cy="70" r="10" fill="white"/>
-  <path d="M50 38 L29 61 M50 38 L71 61 M36 70 L64 70" stroke="white" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect width="100" height="100" rx="22" fill="var(--primary, #047857)"/>
+<rect x="22" y="30" width="50" height="40" rx="7" fill="none" stroke="white" stroke-width="6"/>
+<rect x="74" y="42" width="6" height="16" rx="2" fill="white"/>
+<path d="M50 36 L38 52 H48 L44 64 L58 47 H48 Z" fill="white"/>
 </svg>
           <div class="flex flex-col leading-tight">
-            <span class="text-lg font-bold text-primary-800">DataSpace Portal</span>
+            <span class="text-lg font-bold text-primary-800">Battery Passport Network</span>
             <span class="text-xs text-gray-400 tracking-wide">Standardized data sharing, simplified</span>
           </div>
         </div>
@@ -57,23 +56,23 @@
         <!-- Logo hero -->
         <div class="flex justify-center mb-8">
           <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" class="h-20 w-20">
-  <rect width="100" height="100" rx="22" fill="var(--primary, #0891B2)"/>
-  <circle cx="50" cy="28" r="10" fill="white"/>
-  <circle cx="26" cy="70" r="10" fill="white"/>
-  <circle cx="74" cy="70" r="10" fill="white"/>
-  <path d="M50 38 L29 61 M50 38 L71 61 M36 70 L64 70" stroke="white" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect width="100" height="100" rx="22" fill="var(--primary, #047857)"/>
+<rect x="22" y="30" width="50" height="40" rx="7" fill="none" stroke="white" stroke-width="6"/>
+<rect x="74" y="42" width="6" height="16" rx="2" fill="white"/>
+<path d="M50 36 L38 52 H48 L44 64 L58 47 H48 Z" fill="white"/>
 </svg>
         </div>
         <h1 class="text-5xl md:text-6xl font-bold text-gray-900 mb-4">
-          The <span class="text-primary-700">DataSpace</span> Portal
+          The <span class="text-primary-700">Battery Passport</span> Network
         </h1>
         <p class="text-base font-medium text-primary-600 mb-8 tracking-widest uppercase">
-          Standardized. Secure. Real-time.
+          Regulation (EU) 2023/1542 · Battery passport from 18 February 2027
         </p>
         <p class="text-xl text-gray-600 mb-10 leading-relaxed max-w-3xl mx-auto">
-          A secure data-sharing platform connecting partners, organisations,
-          and systems in a trusted ecosystem for live, standardized data
-          exchange — built on open dataspace standards.
+          Steel mills, component makers, battery manufacturers and repurposers
+          share carbon footprint, recycled content, substances and live state of
+          health — each company keeps its data, and every battery passport stays
+          complete and up to date automatically.
         </p>
         <div class="flex flex-col sm:flex-row gap-4 justify-center">
           <button (click)="navigateToSignUp()" class="btn-primary text-lg px-8 py-4">
@@ -91,10 +90,9 @@
   <section id="features" class="py-20 bg-white">
     <div class="container mx-auto px-4 sm:px-6 lg:px-8">
       <div class="text-center mb-16">
-        <h2 class="text-4xl font-bold text-gray-900 mb-4">Why DataSpace Portal</h2>
+        <h2 class="text-4xl font-bold text-gray-900 mb-4">Why Battery Passport Network</h2>
         <p class="text-xl text-gray-600 max-w-3xl mx-auto">
-          A purpose-built platform to share live, standardized data securely
-          across your network — with the highest standards of compliance and trust.
+          One network for the three things the battery passport needs from the value chain.
         </p>
       </div>
 
@@ -105,10 +103,10 @@
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
             </svg>
           </div>
-          <h3 class="text-xl font-semibold text-gray-900 mb-3">End-to-End Security</h3>
+          <h3 class="text-xl font-semibold text-gray-900 mb-3">Access levels built in</h3>
           <p class="text-gray-600">
-            Sovereign data exchange with end-to-end encryption, verifiable
-            credentials, and granular access policies — your data, your rules.
+            Public data behind the QR code; detailed composition, dismantling and
+            state of health only for holders of a legitimate-interest credential (Annex XIII).
           </p>
         </div>
 
@@ -118,10 +116,10 @@
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
           </div>
-          <h3 class="text-xl font-semibold text-gray-900 mb-3">Standards-Based Compliance</h3>
+          <h3 class="text-xl font-semibold text-gray-900 mb-3">Supply chain roll-up</h3>
           <p class="text-gray-600">
-            Full alignment with European data-protection legislation,
-            open dataspace specifications, and international best practices.
+            Steel and component suppliers publish material declarations once. Carbon
+            footprint and recycled content flow into every passport that uses them.
           </p>
         </div>
 
@@ -131,10 +129,10 @@
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
             </svg>
           </div>
-          <h3 class="text-xl font-semibold text-gray-900 mb-3">High Availability</h3>
+          <h3 class="text-xl font-semibold text-gray-900 mb-3">Live state of health</h3>
           <p class="text-gray-600">
-            Cloud-native infrastructure with 24/7 availability, ensuring
-            uninterrupted access to live data for time-sensitive operations.
+            Readings from the battery management system reach the passport through
+            the operator's systems, and partners read them under contract.
           </p>
         </div>
 
@@ -144,10 +142,10 @@
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.367 2.684 3 3 0 00-5.367-2.684z" />
             </svg>
           </div>
-          <h3 class="text-xl font-semibold text-gray-900 mb-3">Multi-Dataspace</h3>
+          <h3 class="text-xl font-semibold text-gray-900 mb-3">Repurposing across dataspaces</h3>
           <p class="text-gray-600">
-            Participate in multiple dataspaces simultaneously — different
-            projects, supply chains, and partner networks — through a single identity.
+            Repurposers join the automotive dataspace with one identity, pull the original
+            passports and create the linked passport of the second-life battery (Art. 77(7)).
           </p>
         </div>
 
@@ -157,10 +155,10 @@
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
             </svg>
           </div>
-          <h3 class="text-xl font-semibold text-gray-900 mb-3">Real-Time Insights</h3>
+          <h3 class="text-xl font-semibold text-gray-900 mb-3">For steel suppliers</h3>
           <p class="text-gray-600">
-            Dashboards and audit trails to monitor data flows, track transfer
-            agreements, and maintain full transparency across partnerships.
+            Your customers need your product-level carbon and recycled-content data from 2027.
+            Deliver it automatically instead of spreadsheets, and make low-carbon steel visible.
           </p>
         </div>
 
@@ -172,8 +170,8 @@
           </div>
           <h3 class="text-xl font-semibold text-gray-900 mb-3">Open Standards</h3>
           <p class="text-gray-600">
-            Built on Eclipse Dataspace Components (EDC) and IDS/GAIA-X standards,
-            ensuring interoperability with the broader European data ecosystem.
+            Eclipse Dataspace Components, DSP and DCP, with data models aligned to
+            DIN DKE SPEC 99100 and the Catena-X battery passport.
           </p>
         </div>
       </div>
@@ -231,11 +229,10 @@
     <div class="container mx-auto px-4 sm:px-6 lg:px-8">
       <div class="text-center">
         <h2 class="text-4xl font-bold text-white mb-4">
-          Ready to Join the DataSpace?
+          Ready to Join the Battery Passport Network?
         </h2>
         <p class="text-xl text-primary-200 mb-8 max-w-2xl mx-auto">
-          Join a growing network of partners and organisations sharing live,
-          standardized data securely and efficiently.
+          Be ready for the battery passport before your customers ask for your data.
         </p>
         <button (click)="navigateToSignUp()"
                 class="bg-white hover:bg-primary-50 text-primary-800 font-bold py-4 px-8 rounded-lg text-lg transition-colors duration-200">
@@ -252,13 +249,12 @@
         <div>
           <div class="flex items-center space-x-3 mb-4">
             <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 flex-shrink-0">
-  <rect width="100" height="100" rx="22" fill="var(--primary, #0891B2)"/>
-  <circle cx="50" cy="28" r="10" fill="white"/>
-  <circle cx="26" cy="70" r="10" fill="white"/>
-  <circle cx="74" cy="70" r="10" fill="white"/>
-  <path d="M50 38 L29 61 M50 38 L71 61 M36 70 L64 70" stroke="white" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect width="100" height="100" rx="22" fill="var(--primary, #047857)"/>
+<rect x="22" y="30" width="50" height="40" rx="7" fill="none" stroke="white" stroke-width="6"/>
+<rect x="74" y="42" width="6" height="16" rx="2" fill="white"/>
+<path d="M50 36 L38 52 H48 L44 64 L58 47 H48 Z" fill="white"/>
 </svg>
-            <span class="text-lg font-bold">DataSpace Portal</span>
+            <span class="text-lg font-bold">Battery Passport Network</span>
           </div>
           <p class="text-gray-400 text-sm">
             Standardized data sharing, built on open dataspace technology.
@@ -306,7 +302,7 @@
       </div>
 
       <div class="border-t border-gray-800 mt-8 pt-8 text-center text-sm text-gray-400">
-        <p>&copy; 2025 DataSpace Portal. All rights reserved.</p>
+        <p>&copy; 2025 Battery Passport Network. All rights reserved.</p>
       </div>
     </div>
   </footer>
