@@ -40,6 +40,7 @@ dependencies {
     implementation("jakarta.annotation:jakarta.annotation-api:2.1.1")
 
     testImplementation(libs.edc.junit)
+    testRuntimeOnly(libs.jersey.common)
 }
 
 edcBuild {
