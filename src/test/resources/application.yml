@@ -25,3 +25,5 @@ spring:
 app:
   cors:
     allowed-origins: "*"
+battery:
+  sync-enabled: false

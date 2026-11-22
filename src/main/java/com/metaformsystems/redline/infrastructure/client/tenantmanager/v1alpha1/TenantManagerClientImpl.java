@@ -187,9 +187,15 @@ public class TenantManagerClientImpl implements TenantManagerClient {
 
     @Override
     public void joinDataspace(String tenantId, String participantId, String dataspaceProfileId) {
+        joinDataspace(tenantId, participantId, dataspaceProfileId, java.util.List.of());
+    }
+
+    @Override
+    public void joinDataspace(String tenantId, String participantId, String dataspaceProfileId, java.util.List<String> roles) {
         webClient.post()
                 .uri(API_BASE + "/tenants/{tenantId}/participant-profiles/{participantId}/dataspaces/{dataspaceProfileId}/join",
                         tenantId, participantId, dataspaceProfileId)
+                .bodyValue(java.util.Map.of("roles", roles == null ? java.util.List.of() : roles))
                 .retrieve()
                 .toBodilessEntity()
                 .block();

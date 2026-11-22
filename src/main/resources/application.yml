@@ -39,6 +39,22 @@ app:
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGIN:http://localhost:4200}
 
+# Battery Passport Network
+battery:
+  # internal battery API of the shared data plane (cluster internal, protected by an API key)
+  dataplane-internal-url: ${BATTERY_DATAPLANE_INTERNAL_URL:http://dataplane.edc-v.svc.cluster.local:8083/api/control/battery}
+  dataplane-api-key: ${BATTERY_DATAPLANE_API_KEY:}
+  # consumer data API; becomes the data address of every battery asset
+  dataplane-data-url: ${BATTERY_DATAPLANE_DATA_URL:http://dataplane.edc-v.svc.cluster.local:8188/api/battery/data}
+  # public passport part (QR code target)
+  public-passport-url: ${BATTERY_PUBLIC_PASSPORT_URL:http://dp.localhost/passport/api/passport/passports}
+  sync-enabled: ${BATTERY_SYNC_ENABLED:true}
+  sync-interval-ms: ${BATTERY_SYNC_INTERVAL_MS:60000}
+  sync-initial-delay-ms: ${BATTERY_SYNC_INITIAL_DELAY_MS:30000}
+  min-state-of-health: ${BATTERY_MIN_SOH:70}
+  negotiation-timeout: ${BATTERY_NEGOTIATION_TIMEOUT:60s}
+  poll-interval: ${BATTERY_POLL_INTERVAL:750ms}
+
 ---
 # Development Profile with H2
 spring:

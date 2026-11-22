@@ -66,13 +66,16 @@ public class DataAccessService {
     private final DataspaceRepository dataspaceRepository;
     private final ManagementApiClient managementApiClient;
     private final SigletApiClient sigletApiClient;
+    private final CredentialScopeResolver scopeResolver;
 
     public DataAccessService(DataPlaneApiClient dataPlaneApiClient,
                              WebDidResolver webDidResolver,
                              ParticipantRepository participantRepository,
                              DataspaceRepository dataspaceRepository,
                              ManagementApiClient managementApiClient,
-                             SigletApiClient sigletApiClient) {
+                             SigletApiClient sigletApiClient,
+                             CredentialScopeResolver scopeResolver) {
+        this.scopeResolver = scopeResolver;
         this.dataPlaneApiClient = dataPlaneApiClient;
         this.participantRepository = participantRepository;
         this.dataspaceRepository = dataspaceRepository;
@@ -218,12 +221,9 @@ public class DataAccessService {
         var participant = participantRepository.findById(participantId)
                 .orElseThrow(() -> new ObjectNotFoundException("Participant not found with id: " + participantId));
 
-        var additionalScopes = dataspaceRepository.findDataspacesByParticipantId(participantId)
-                .stream()
-                .map(d -> (String) d.getProperties().get("credentialType"))
-                .filter(Objects::nonNull)
-                .map(DCP_SCOPE_TEMPLATE::formatted)
-                .toList();
+        // membership credentials of all dataspaces, plus the legitimate-interest credential where the participant
+        // holds that role
+        var additionalScopes = scopeResolver.scopesFor(participantId);
 
         // credentialTypes is now available alongside participant
         log.info("Credential types for participant {}: {}", participantId, additionalScopes);

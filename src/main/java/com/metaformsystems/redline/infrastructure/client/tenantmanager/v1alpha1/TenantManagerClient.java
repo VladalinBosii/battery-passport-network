@@ -65,4 +65,10 @@ public interface TenantManagerClient {
     List<Tenant> queryTenants(ModelQuery query);
 
     void joinDataspace(String tenantId, String participantId, String dataspaceProfileId);
+
+    /**
+     * Joins an additional dataspace with the given roles; role-bound credentials of the dataspace (for example
+     * legitimate interest) are only issued for these roles.
+     */
+    void joinDataspace(String tenantId, String participantId, String dataspaceProfileId, java.util.List<String> roles);
 }

@@ -163,7 +163,7 @@ public class TenantService {
 
         // Call CFM to trigger credential issuance for the new dataspace
         var tenant = participant.getTenant();
-        tenantManagerClient.joinDataspace(tenant.getCorrelationId(), participant.getCorrelationId(), cfmDataspaceProfileId);
+        tenantManagerClient.joinDataspace(tenant.getCorrelationId(), participant.getCorrelationId(), cfmDataspaceProfileId, info.getRoles());
 
         return toParticipantResource(participant);
     }
@@ -183,7 +183,7 @@ public class TenantService {
         // invoke CFM to deploy the ParticipantProfile and update the internal Participant entity with correlation id, identifier, and VPAs
 
         var cfmDataspaceProfileIds = resolveCfmDataspaceProfileIds(participant);
-        var participantRoles = resolveParticipantRoles(cfmDataspaceProfileIds);
+        var participantRoles = resolveParticipantRoles(participant);
 
         var tmProfile = tenantManagerClient.deployParticipantProfile(
                 tenant.getCorrelationId(),
@@ -231,12 +231,23 @@ public class TenantService {
     }
 
 
-    private Map<String, List<String>> resolveParticipantRoles(List<String> cfmDataspaceProfileIds) {
-        return cfmDataspaceProfileIds.stream()
-                .collect(Collectors.toMap(
-                        profileId -> profileId,
-                        profileId -> List.of("manufacturer")
-                ));
+    /**
+     * The participant's roles per CFM dataspace profile, taken from the roles chosen at registration. CFM issues
+     * role-bound credentials (for example legitimate interest) only for these roles. Without explicit roles a
+     * participant is registered as "member".
+     */
+    private Map<String, List<String>> resolveParticipantRoles(com.metaformsystems.redline.domain.entity.Participant participant) {
+        var roles = new java.util.HashMap<String, List<String>>();
+        for (var info : participant.getDataspaceInfos()) {
+            var dataspace = dataspaceRepository.findById(info.getDataspaceId()).orElse(null);
+            if (dataspace == null || !(dataspace.getProperties().get("cfmDataspaceProfileId") instanceof String profileId)
+                    || !StringUtils.hasText(profileId)) {
+                continue;
+            }
+            var infoRoles = info.getRoles() == null || info.getRoles().isEmpty() ? List.of("member") : List.copyOf(info.getRoles());
+            roles.put(profileId, infoRoles);
+        }
+        return roles;
     }
 
     @Transactional
