@@ -47,6 +47,8 @@ interface InputRow { product: DiscoveredProduct; quantity: number; component: st
         <label class="text-sm">Rated energy (kWh)<input class="input mt-1" type="number" min="0" [(ngModel)]="spec['ratedEnergyKWh']"/></label>
         <label class="text-sm">Expected lifetime (cycles)<input class="input mt-1" type="number" min="0" [(ngModel)]="spec['expectedLifetimeCycles']"/></label>
         <label class="text-sm">Own process kg CO₂e *<input class="input mt-1" type="number" min="0" [(ngModel)]="spec['ownProcessKgCo2ePerUnit']"/></label>
+        <label class="text-sm">Current state of health (%)<input class="input mt-1" type="number" min="0" max="100" step="0.1" [(ngModel)]="spec['initialStateOfHealth']" placeholder="100 for a new battery"/></label>
+        <label class="text-sm">Cycles so far<input class="input mt-1" type="number" min="0" [(ngModel)]="spec['initialCycleCount']" placeholder="0 for a new battery"/></label>
       </div>
     </section>
 
