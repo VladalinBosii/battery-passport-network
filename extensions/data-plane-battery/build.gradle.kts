@@ -41,7 +41,6 @@ dependencies {
 
     testImplementation(libs.edc.junit)
     testRuntimeOnly(libs.jersey.common)
-    testRuntimeOnly(libs.jersey.common)
 }
 
 edcBuild {
