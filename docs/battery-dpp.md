@@ -103,3 +103,58 @@ and durability). For production, map it 1:1 onto the Catena-X / IDTA battery pas
 - The repurposer cannot change the status of the original passports; that stays with the original
   economic operator.
 - Redline UI endpoints are not authenticated (unchanged from the base demos).
+
+## Build and run (local KinD)
+
+The four repositories must sit next to each other, each on branch `demo/battery-dpp`:
+`jad-mod`, `redline-mod`, `edc-public-participant-portal-mod`, `cfm`.
+
+```shell
+# 1. build and test everything, build the 4 images and load them into the edcv KinD cluster
+./scripts/build-battery-images.sh            # add --skip-tests to skip Gradle/Go tests
+
+# 2. deploy (fresh cluster or namespace); takes 10-15 minutes, mostly the demo onboarding
+./scripts/deploy.sh
+
+# 3. follow the demo onboarding
+kubectl -n edc-v logs -f job/battery-demo-seed
+```
+
+Before running anywhere but locally, replace the API key in `k8s/apps/battery-secrets.yaml` (the file shows a
+one-line command for it).
+
+| What | URL |
+|---|---|
+| Portal | http://ui.localhost (log in as one of the six companies) |
+| Public passport (QR target) | http://ui.localhost/customers/p/{passportId} |
+| Public passport API | http://dp.localhost/passport/api/passport/passports/{passportId}/public |
+| Redline API docs | http://redline.localhost/swagger-ui.html |
+
+## Demo script (about 10 minutes)
+
+1. **Public passport.** As Cellara Energy open *My battery data* → `CEL-GS280-2026-0001`. Show the live SoH
+   chart and scan the QR code: the public page shows only Annex XIII point 1 data, without a login.
+2. **UC2, supply chain roll-up.** In the same passport, *Supply chain contributions* shows FrameForge's enclosure
+   (which itself contains HelixSteel coil). Switch to HelixSteel → *My battery data* → steel coil → change
+   *Own process kg CO₂e* from 0.68 to 0.45 ("we switched to green electricity") → *Publish new version*.
+   Back as Cellara, press *Sync suppliers now* (or wait for the 60 s background sync, twice: steel → enclosure → passport).
+   The passport's carbon footprint and version change. Nobody exchanged a file.
+3. **Access levels.** As FrameForge open *Network*: no EV passports are listed, because FrameForge does not hold
+   the legitimate-interest credential of the automotive dataspace.
+4. **UC1, repurposing.** As RenewCell open *Network*: the VoltaMotors EV passports and SoH streams are listed
+   (RenewCell joined Battery-Auto with the legitimate-interest role). Open *Repurpose*, select
+   `VM-EV-2022-0733` together with another pack and press *Check suitability*: rejected, below 70 % SoH.
+   Deselect it, select the other two, add FrameForge's rack as new component, *Create repurposed battery*.
+   The new passport shows the linked original passports, and the rack's steel footprint is rolled in.
+5. **UC3, live state of health.** As BuildWell Construction open *Network* → Cellara's SoH stream → *Live view*.
+   New readings arrive every 15 s from the BMS simulator, read through an EDC contract and a Siglet token
+   that only opens this one asset.
+
+## Tests
+
+| Component | Command | Covers |
+|---|---|---|
+| Data plane extension | `./gradlew :extensions:data-plane-battery:test` | token-to-asset binding, API key, ingestion validation, CORS, public view, content hashing |
+| Redline | `./gradlew test --tests 'com.metaformsystems.redline.battery.*'` | roll-up, passport document, repurpose planning, EDC acquisition flow (negotiate, transfer, token refresh, timeouts), scopes |
+| CFM | `go test ./tmanager/...` | join with roles, role-bound credential issuance |
+| Portal | `npm run build` | production build |
