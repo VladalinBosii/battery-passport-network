@@ -82,6 +82,12 @@ type CredentialSpec struct {
 	ParticipantRole string `json:"role,omitempty"`
 }
 
+// JoinDataspaceRequest is the optional body of a dataspace join. Roles are the participant's roles in the joined
+// dataspace and decide which role-bound credentials are issued.
+type JoinDataspaceRequest struct {
+	Roles []string `json:"roles,omitempty"`
+}
+
 type NewParticipantProfileDeployment struct {
 	Identifier          string                    `json:"identifier" required:"true"`
 	CellID              string                    `json:"cellId" required:"true"`

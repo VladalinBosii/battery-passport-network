@@ -13,6 +13,9 @@
 package handler
 
 import (
+	"bytes"
+	"encoding/json"
+	"io"
 	"net/http"
 
 	"github.com/eclipse-cfm/cfm/common/handler"
@@ -402,7 +405,22 @@ func (h *TMHandler) joinDataspace(
 		return
 	}
 
-	profile, err := h.participantService.JoinDataspace(req.Context(), tenantID, participantID, dataspaceProfileID)
+	// The body is optional for backwards compatibility: an empty body joins without additional roles.
+	var joinRequest v1alpha1.JoinDataspaceRequest
+	body, err := io.ReadAll(req.Body)
+	if err != nil {
+		h.WriteError(w, "Failed to read request body", http.StatusBadRequest)
+		return
+	}
+	defer req.Body.Close()
+	if len(bytes.TrimSpace(body)) > 0 {
+		if err := json.Unmarshal(body, &joinRequest); err != nil {
+			h.WriteError(w, "Invalid JSON: "+err.Error(), http.StatusBadRequest)
+			return
+		}
+	}
+
+	profile, err := h.participantService.JoinDataspace(req.Context(), tenantID, participantID, dataspaceProfileID, joinRequest.Roles)
 	if err != nil {
 		h.HandleError(w, err)
 		return

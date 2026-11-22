@@ -276,6 +276,24 @@ func generateCredentialSpecs(
 	return credentials
 }
 
+// normalizeRoles trims, drops empty entries and removes duplicates while keeping the original order.
+func normalizeRoles(roles []string) []string {
+	seen := make(map[string]struct{}, len(roles))
+	result := make([]string, 0, len(roles))
+	for _, role := range roles {
+		role = strings.TrimSpace(role)
+		if role == "" {
+			continue
+		}
+		if _, dup := seen[role]; dup {
+			continue
+		}
+		seen[role] = struct{}{}
+		result = append(result, role)
+	}
+	return result
+}
+
 type vpaCallbackHandler struct {
 	participantStore store.EntityStore[*api.ParticipantProfile]
 	trxContext       store.TransactionContext
@@ -345,7 +363,10 @@ func (h vpaCallbackHandler) handle(
 	})
 }
 
-func (p participantService) JoinDataspace(ctx context.Context, tenantID string, participantID string, dataspaceProfileID string) (*api.ParticipantProfile, error) {
+// JoinDataspace adds an existing participant to another dataspace profile and requests the credentials of that
+// profile. The optional roles are the participant's roles in the joined dataspace; credential specs bound to a role
+// (for example a legitimate-interest credential) are only issued when the participant holds that role.
+func (p participantService) JoinDataspace(ctx context.Context, tenantID string, participantID string, dataspaceProfileID string, roles []string) (*api.ParticipantProfile, error) {
 	return store.Trx[api.ParticipantProfile](p.trxContext).AndReturn(ctx, func(ctx context.Context) (*api.ParticipantProfile, error) {
 		profile, err := p.participantStore.FindByID(ctx, participantID)
 		if err != nil {
@@ -364,6 +385,13 @@ func (p participantService) JoinDataspace(ctx context.Context, tenantID string, 
 			if id == dataspaceProfileID {
 				return nil, fmt.Errorf("participant %s already in dataspace profile %s", participantID, dataspaceProfileID)
 			}
+		}
+
+		if cleaned := normalizeRoles(roles); len(cleaned) > 0 {
+			if profile.ParticipantRoles == nil {
+				profile.ParticipantRoles = make(map[string][]string)
+			}
+			profile.ParticipantRoles[dataspaceProfileID] = cleaned
 		}
 
 		specs := generateCredentialSpecs(profile.ParticipantRoles, []api.DataspaceProfile{*dProfile})
