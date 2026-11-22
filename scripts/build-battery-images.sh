@@ -36,7 +36,7 @@ need "$WORKSPACE/edc-public-participant-portal-mod"
 need "$WORKSPACE/cfm"
 
 log "1/4 Data plane with the battery extension"
-(cd "$WORKSPACE/jad-mod" && ./gradlew "${GRADLE_ARGS[@]}" build :launchers:dataplane:dockerize)
+(cd "$WORKSPACE/jad-mod" && ./gradlew "${GRADLE_ARGS[@]}" :extensions:data-plane-battery:build :launchers:dataplane:dockerize)
 docker tag ghcr.io/metaform/jad/dataplane:latest "$REGISTRY/dataplane:$TAG"
 
 log "2/4 Redline"
