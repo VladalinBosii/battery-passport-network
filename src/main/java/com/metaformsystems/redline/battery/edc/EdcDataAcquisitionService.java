@@ -25,6 +25,8 @@ import com.metaformsystems.redline.domain.service.WebDidResolver;
 import com.metaformsystems.redline.infrastructure.client.management.ManagementApiClient;
 import com.metaformsystems.redline.infrastructure.client.management.dto.CatalogRequest;
 import com.metaformsystems.redline.infrastructure.client.management.dto.ContractNegotiation;
+import com.metaformsystems.redline.infrastructure.client.management.dto.ContractRequest;
+import com.metaformsystems.redline.infrastructure.client.management.dto.Offer;
 import com.metaformsystems.redline.infrastructure.client.management.dto.Dataset;
 import com.metaformsystems.redline.infrastructure.client.management.dto.TransferRequest;
 import com.metaformsystems.redline.infrastructure.client.siglet.SigletApiClient;
@@ -78,6 +80,8 @@ public class EdcDataAcquisitionService {
     private final BatteryProperties properties;
     private final Map<String, String> tokenCache = new ConcurrentHashMap<>();
     private final Map<String, Object> locks = new ConcurrentHashMap<>();
+    /** Access requests started from the battery views: participantId|assetId -> negotiation id. */
+    private final Map<String, String> requests = new ConcurrentHashMap<>();
 
     public EdcDataAcquisitionService(ManagementApiClient managementApiClient,
                                      SigletApiClient sigletApiClient,
@@ -199,6 +203,86 @@ public class EdcDataAcquisitionService {
         contract.setTransferProcessId(null);
         contractRepository.save(contract);
         log.info("Using agreement {} with {} for asset {}", agreementId, providerDid, contract.getAssetId());
+    }
+
+    /**
+     * Requests access to a partner's data product: reads the partner's catalog and starts a contract negotiation with
+     * the offer, exactly like the Explore page. Returns immediately; the provider's policy decides, see
+     * {@link #requestState}.
+     *
+     * @return the negotiation id
+     */
+    public String requestAccess(Long participantId, String providerDid, String assetId) {
+        var participant = participantRepository.findById(participantId)
+                .orElseThrow(() -> new ObjectNotFoundException("Participant not found with id: " + participantId));
+        var contextId = participant.getParticipantContextId();
+        if (contextId == null) {
+            throw new AcquisitionException("Participant " + participant.getIdentifier() + " is not fully onboarded yet");
+        }
+        var address = resolveAddress(providerDid);
+        var catalog = managementApiClient.getCatalog(contextId, CatalogRequest.Builder.newInstance()
+                .counterPartyId(providerDid)
+                .counterPartyAddress(address)
+                .additionalScopes(scopeResolver.scopesFor(participantId))
+                .build());
+        var datasets = catalog == null || catalog.getDataset() == null ? List.<Dataset>of() : catalog.getDataset();
+        var dataset = datasets.stream().filter(d -> assetId.equals(d.getId())).findFirst()
+                .orElseThrow(() -> new AcquisitionException("Asset %s is not offered to you by %s".formatted(assetId, providerDid)));
+        if (dataset.getHasPolicy() == null || dataset.getHasPolicy().isEmpty()) {
+            throw new AcquisitionException("Asset " + assetId + " has no contract offer");
+        }
+        var catalogOffer = dataset.getHasPolicy().get(0);
+        var offer = Offer.Builder.anOffer()
+                .id(catalogOffer.getId())
+                .target(assetId)
+                .assigner(providerDid)
+                .permission(catalogOffer.getPermission())
+                .prohibition(catalogOffer.getProhibition())
+                .obligation(catalogOffer.getObligation())
+                .build();
+        var negotiationId = managementApiClient.initiateContractNegotiation(contextId, ContractRequest.Builder.aContractRequest()
+                .providerId(providerDid)
+                .counterPartyAddress(address)
+                .policy(offer)
+                .build());
+        requests.put(participantId + "|" + assetId, negotiationId);
+        log.info("{} requested access to {} of {} (negotiation {})", participant.getIdentifier(), assetId, providerDid, negotiationId);
+        return negotiationId;
+    }
+
+    /**
+     * State of an access request: the EDC negotiation state (REQUESTED, AGREED, VERIFIED, FINALIZED, TERMINATED...).
+     */
+    public String requestState(Long participantId, String negotiationId) {
+        var participant = participantRepository.findById(participantId)
+                .orElseThrow(() -> new ObjectNotFoundException("Participant not found with id: " + participantId));
+        var negotiation = managementApiClient.getContractNegotiation(participant.getParticipantContextId(), negotiationId);
+        return negotiation == null ? "UNKNOWN" : negotiation.getState();
+    }
+
+    /**
+     * Access requests of this participant that are still running: asset id -> negotiation state. Finished ones
+     * (finalized or terminated) are reported once and then forgotten.
+     */
+    public Map<String, String> openRequests(Long participantId) {
+        var result = new HashMap<String, String>();
+        var prefix = participantId + "|";
+        requests.forEach((key, negotiationId) -> {
+            if (!key.startsWith(prefix)) {
+                return;
+            }
+            String state;
+            try {
+                state = requestState(participantId, negotiationId);
+            } catch (RuntimeException e) {
+                state = "UNKNOWN";
+            }
+            result.put(key.substring(prefix.length()), state);
+            if ("FINALIZED".equals(state) || "TERMINATED".equals(state)) {
+                requests.remove(key);
+            }
+        });
+        return result;
     }
 
     /**

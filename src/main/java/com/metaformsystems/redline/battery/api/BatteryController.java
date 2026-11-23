@@ -150,6 +150,23 @@ public class BatteryController {
         return discoveryService.partners(participantId, dataspaceId);
     }
 
+    public record AccessRequest(String providerDid, String assetId) {
+    }
+
+    @PostMapping(value = "access-requests", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(summary = "Request access to a partner's data product",
+            description = "Starts a contract negotiation with the partner's offer, like the Explore page; the partner's policy decides")
+    public ResponseEntity<Map<String, Object>> requestAccess(@PathVariable Long participantId, @RequestBody AccessRequest request) {
+        var negotiationId = acquisitionService.requestAccess(participantId, request.providerDid(), request.assetId());
+        return ResponseEntity.status(HttpStatus.ACCEPTED).body(Map.of("negotiationId", negotiationId, "state", "REQUESTED"));
+    }
+
+    @GetMapping("access-requests/{negotiationId}")
+    @Operation(summary = "State of an access request (EDC negotiation state)")
+    public Map<String, Object> accessRequestState(@PathVariable Long participantId, @PathVariable String negotiationId) {
+        return Map.of("negotiationId", negotiationId, "state", acquisitionService.requestState(participantId, negotiationId));
+    }
+
     @GetMapping("remote/{assetId}")
     @Operation(summary = "Fetch a partner's data product over the dataspace",
             description = "Uses the contract agreement obtained on the Explore page, starts a transfer when needed, then reads the provider's data API with the Siglet token")

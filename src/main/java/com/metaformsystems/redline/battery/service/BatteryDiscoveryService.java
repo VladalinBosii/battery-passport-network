@@ -90,6 +90,7 @@ public class BatteryDiscoveryService {
     public List<Map<String, Object>> discover(Long participantId, String kind) {
         var result = new ArrayList<Map<String, Object>>();
         var granted = acquisitionService.grantedAgreements(participantId).keySet();
+        var open = acquisitionService.openRequests(participantId);
         for (var partner : partnersOf(participantId)) {
             try {
                 var catalog = dataAccessService.requestCatalog(participantId, partner.did(), "no-cache");
@@ -111,7 +112,12 @@ public class BatteryDiscoveryService {
                     entry.put("providerDid", partner.did());
                     entry.put("providerName", partner.nickname());
                     entry.put("dataspace", partner.dataspace());
-                    entry.put("accessGranted", granted.contains(dataset.getId()));
+                    var isGranted = granted.contains(dataset.getId());
+                    entry.put("accessGranted", isGranted);
+                    var request = open.get(dataset.getId());
+                    entry.put("accessState", isGranted ? "GRANTED"
+                            : "TERMINATED".equals(request) ? "DECLINED"
+                            : request != null && !"FINALIZED".equals(request) ? "PENDING" : "NONE");
                     result.add(entry);
                 }
             } catch (RuntimeException e) {

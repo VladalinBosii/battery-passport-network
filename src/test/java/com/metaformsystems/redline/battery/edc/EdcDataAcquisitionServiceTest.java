@@ -216,4 +216,19 @@ class EdcDataAcquisitionServiceTest {
     void listsGrantedAssets() {
         assertThat(service.grantedAgreements(7L)).containsEntry(ASSET, "agreement-1");
     }
+
+    @Test
+    void requestsAccessWithTheCatalogOfferAndTracksIt() {
+        when(management.initiateContractNegotiation(eq("renewcell-ctx"), any())).thenReturn("neg-9");
+        var requested = new ContractNegotiation();
+        requested.setState("REQUESTED");
+        when(management.getContractNegotiation("renewcell-ctx", "neg-9")).thenReturn(requested);
+
+        assertThat(service.requestAccess(7L, PROVIDER, ASSET)).isEqualTo("neg-9");
+        assertThat(service.openRequests(7L)).containsEntry(ASSET, "REQUESTED");
+
+        requested.setState("FINALIZED");
+        assertThat(service.openRequests(7L)).containsEntry(ASSET, "FINALIZED");
+        assertThat(service.openRequests(7L)).isEmpty();
+    }
 }
