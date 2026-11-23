@@ -67,7 +67,8 @@ public class RepurposeService {
      */
     public record Request(Long dataspaceId, String batteryId, String batteryModel, String manufacturingPlace,
                           Double ownProcessKgCo2ePerUnit, Double expectedLifetimeCycles, List<SourceRef> sources,
-                          List<BatteryProductService.InputSpec> inputs, Map<String, Object> dismantling, boolean dryRun) {
+                          List<BatteryProductService.InputSpec> inputs, Map<String, Object> dismantling, boolean dryRun,
+                          List<String> audience) {
     }
 
     public record Step(String name, String status, String detail) {
@@ -134,6 +135,9 @@ public class RepurposeService {
         spec.put("linkedPassports", plan.links());
         spec.put("embodiedCarbonOfOriginalsKgCo2e", plan.embodiedCarbonKgCo2e());
         spec.put("dismantling", request.dismantling() == null ? Map.of() : request.dismantling());
+        if (request.audience() != null && !request.audience().isEmpty()) {
+            spec.put(BatteryProductService.AUDIENCE, request.audience());
+        }
         spec.put("performance", Map.of("secondLife", true, "basis", "Capacity = sum of rated capacity x state of health of each original pack"));
 
         var product = productService.createPassport(participantId, request.dataspaceId(), spec, BatteryProductService.STATUS_REPURPOSED,

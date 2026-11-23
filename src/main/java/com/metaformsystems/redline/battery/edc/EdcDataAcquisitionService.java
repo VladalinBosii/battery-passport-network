@@ -24,9 +24,8 @@ import com.metaformsystems.redline.domain.service.CredentialScopeResolver;
 import com.metaformsystems.redline.domain.service.WebDidResolver;
 import com.metaformsystems.redline.infrastructure.client.management.ManagementApiClient;
 import com.metaformsystems.redline.infrastructure.client.management.dto.CatalogRequest;
-import com.metaformsystems.redline.infrastructure.client.management.dto.ContractRequest;
+import com.metaformsystems.redline.infrastructure.client.management.dto.ContractNegotiation;
 import com.metaformsystems.redline.infrastructure.client.management.dto.Dataset;
-import com.metaformsystems.redline.infrastructure.client.management.dto.Offer;
 import com.metaformsystems.redline.infrastructure.client.management.dto.TransferRequest;
 import com.metaformsystems.redline.infrastructure.client.siglet.SigletApiClient;
 import org.slf4j.Logger;
@@ -40,6 +39,7 @@ import org.springframework.web.util.UriComponentsBuilder;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -63,7 +63,6 @@ import java.util.function.Supplier;
 public class EdcDataAcquisitionService {
 
     public static final String TRANSFER_TYPE = "HttpData-PULL";
-    static final Set<String> NEGOTIATION_FAILED = Set.of("TERMINATED", "TERMINATING");
     static final Set<String> TRANSFER_FAILED = Set.of("TERMINATED", "TERMINATING", "SUSPENDED", "COMPLETED");
     private static final ParameterizedTypeReference<Map<String, Object>> MAP = new ParameterizedTypeReference<>() {
     };
@@ -185,37 +184,65 @@ public class EdcDataAcquisitionService {
             throw new AcquisitionException("Asset " + contract.getAssetId() + " does not publish an endpointUrl");
         }
 
-        var catalogOffer = dataset.getHasPolicy().get(0);
-        var offer = Offer.Builder.anOffer()
-                .id(catalogOffer.getId())
-                .target(contract.getAssetId())
-                .assigner(providerDid)
-                .permission(catalogOffer.getPermission())
-                .prohibition(catalogOffer.getProhibition())
-                .obligation(catalogOffer.getObligation())
-                .build();
-        var negotiationId = managementApiClient.initiateContractNegotiation(contextId, ContractRequest.Builder.aContractRequest()
-                .providerId(providerDid)
-                .counterPartyAddress(address)
-                .policy(offer)
-                .build());
-
-        var agreementId = await("contract negotiation for " + contract.getAssetId(), () -> {
-            var negotiation = managementApiClient.getContractNegotiation(contextId, negotiationId);
-            if (negotiation == null) {
-                return null;
-            }
-            if (NEGOTIATION_FAILED.contains(negotiation.getState())) {
-                throw new AcquisitionException("The provider declined the contract for " + contract.getAssetId());
-            }
-            return "FINALIZED".equals(negotiation.getState()) ? negotiation.getContractAgreementId() : null;
-        });
+        // Access is requested by the user on the Explore page (contract negotiation); the provider's policy decides
+        // whether it is granted. Here we only use agreements that already exist.
+        var agreementId = grantedAgreements(participant).get(contract.getAssetId());
+        if (agreementId == null) {
+            var name = DatasetProperties.get(dataset.getProperties(), "name");
+            throw new NoAccessException(
+                    "No access yet to %s. Request access on the Explore page; it is used automatically once the provider grants it."
+                            .formatted(name == null ? contract.getAssetId() : "'" + name + "'"));
+        }
 
         contract.setAgreementId(agreementId);
         contract.setEndpointUrl(endpointUrl);
         contract.setTransferProcessId(null);
         contractRepository.save(contract);
-        log.info("Agreement {} concluded with {} for asset {}", agreementId, providerDid, contract.getAssetId());
+        log.info("Using agreement {} with {} for asset {}", agreementId, providerDid, contract.getAssetId());
+    }
+
+    /**
+     * Assets this participant has been granted access to: asset id -> contract agreement id. Only finalized
+     * negotiations in which the participant is the consumer count.
+     */
+    public Map<String, String> grantedAgreements(Long participantId) {
+        var participant = participantRepository.findById(participantId)
+                .orElseThrow(() -> new ObjectNotFoundException("Participant not found with id: " + participantId));
+        return participant.getParticipantContextId() == null ? Map.of() : grantedAgreements(participant);
+    }
+
+    private Map<String, String> grantedAgreements(Participant participant) {
+        var contextId = participant.getParticipantContextId();
+        var result = new HashMap<String, String>();
+        List<ContractNegotiation> negotiations;
+        try {
+            negotiations = managementApiClient.listContracts(contextId);
+        } catch (RuntimeException e) {
+            log.warn("Could not list contract negotiations of {}: {}", contextId, e.getMessage());
+            return result;
+        }
+        for (var negotiation : negotiations == null ? List.<ContractNegotiation>of() : negotiations) {
+            if (!"FINALIZED".equals(negotiation.getState()) || "PROVIDER".equalsIgnoreCase(negotiation.getType())) {
+                continue;
+            }
+            var agreement = negotiation.getContractAgreement();
+            if (agreement == null) {
+                try {
+                    agreement = managementApiClient.getAgreement(contextId, negotiation.getId());
+                } catch (RuntimeException e) {
+                    log.debug("No agreement for negotiation {}: {}", negotiation.getId(), e.getMessage());
+                    continue;
+                }
+            }
+            if (agreement == null || agreement.getAssetId() == null) {
+                continue;
+            }
+            var agreementId = negotiation.getContractAgreementId() != null ? negotiation.getContractAgreementId() : agreement.getId();
+            if (agreementId != null) {
+                result.putIfAbsent(agreement.getAssetId(), agreementId);
+            }
+        }
+        return result;
     }
 
     private String ensureToken(Participant participant, String providerDid, AcquiredContract contract) {

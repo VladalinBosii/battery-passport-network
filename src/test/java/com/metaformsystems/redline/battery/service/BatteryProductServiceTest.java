@@ -80,7 +80,18 @@ class BatteryProductServiceTest {
         assertThat(product.isAssetRegistered()).isTrue();
         assertThat(product.getSpec()).containsEntry("supplier", Map.of("name", "Cellara Energy", "did", DID));
         verify(assets).publish(eq("cellara-ctx"), eq(2L), eq(product.getResourceId()),
-                eq("http://dp:8188/api/battery/data/" + product.getResourceId()), any(), eq(false));
+                eq("http://dp:8188/api/battery/data/" + product.getResourceId()), any(), eq(false), eq(List.of()));
+    }
+
+    @Test
+    void restrictedPassportPassesItsAudienceToTheStreamAndPolicies() {
+        var partner = "did:web:identityhub.edc-v.svc.cluster.local%3A7083:buildwell";
+        var passport = service.createPassport(3L, 2L, Map.of("batteryId", "CEL-ESS-0002", "audience", List.of(partner)),
+                null, List.of(), true);
+
+        verify(assets).publish(anyString(), eq(2L), eq(passport.getSohStreamResourceId()), anyString(), any(), eq(true), eq(List.of(partner)));
+        verify(assets).publish(anyString(), eq(2L), eq(passport.getResourceId()), anyString(), any(), eq(true), eq(List.of(partner)));
+        assertThat(service.summary(passport)).containsEntry("audience", List.of(partner));
     }
 
     @Test
@@ -93,7 +104,7 @@ class BatteryProductServiceTest {
         var kinds = ArgumentCaptor.forClass(String.class);
         verify(dataPlane, times(2)).upsert(anyString(), eq("cellara-ctx"), kinds.capture(), any());
         assertThat(kinds.getAllValues()).containsExactly("SOH_STREAM", "PASSPORT");
-        verify(assets, times(2)).publish(anyString(), eq(2L), anyString(), anyString(), any(), eq(true));
+        verify(assets, times(2)).publish(anyString(), eq(2L), anyString(), anyString(), any(), eq(true), any());
     }
 
     @Test
@@ -106,7 +117,7 @@ class BatteryProductServiceTest {
         assertThat(updated.getPublishedVersion()).isEqualTo(2);
         assertThat(updated.getSpec()).containsEntry("ownProcessKgCo2ePerUnit", 35.0);
         assertThat(updated.getSpec().get("supplier")).isInstanceOf(Map.class);
-        verify(assets, times(1)).publish(anyString(), any(), anyString(), anyString(), any(), anyBoolean());
+        verify(assets, times(1)).publish(anyString(), any(), anyString(), anyString(), any(), anyBoolean(), any());
     }
 
     @Test

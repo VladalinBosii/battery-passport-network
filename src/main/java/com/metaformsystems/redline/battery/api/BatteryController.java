@@ -16,6 +16,7 @@ package com.metaformsystems.redline.battery.api;
 
 import com.metaformsystems.redline.battery.domain.ProductKind;
 import com.metaformsystems.redline.battery.edc.AcquisitionException;
+import com.metaformsystems.redline.battery.edc.NoAccessException;
 import com.metaformsystems.redline.battery.edc.EdcDataAcquisitionService;
 import com.metaformsystems.redline.battery.service.BatteryDiscoveryService;
 import com.metaformsystems.redline.battery.service.BatteryProductService;
@@ -143,9 +144,15 @@ public class BatteryController {
         return discoveryService.discover(participantId, kind);
     }
 
+    @GetMapping("partners")
+    @Operation(summary = "Partners in a dataspace", description = "Candidates for restricting a data product to selected partners")
+    public List<BatteryDiscoveryService.Partner> partners(@PathVariable Long participantId, @RequestParam(required = false) Long dataspaceId) {
+        return discoveryService.partners(participantId, dataspaceId);
+    }
+
     @GetMapping("remote/{assetId}")
     @Operation(summary = "Fetch a partner's data product over the dataspace",
-            description = "Negotiates a contract and starts a transfer when needed, then reads the provider's data API with the Siglet token")
+            description = "Uses the contract agreement obtained on the Explore page, starts a transfer when needed, then reads the provider's data API with the Siglet token")
     public Map<String, Object> remote(@PathVariable Long participantId, @PathVariable String assetId,
                                       @RequestParam String providerDid,
                                       @RequestParam(required = false) Long since,
@@ -168,6 +175,11 @@ public class BatteryController {
     }
 
     // ---------------------------------------------------------------- errors
+
+    @ExceptionHandler(NoAccessException.class)
+    public ResponseEntity<Map<String, Object>> noAccess(NoAccessException e) {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("error", "NO_ACCESS", "message", e.getMessage()));
+    }
 
     @ExceptionHandler(AcquisitionException.class)
     public ResponseEntity<Map<String, Object>> acquisitionFailed(AcquisitionException e) {

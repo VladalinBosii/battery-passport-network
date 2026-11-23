@@ -35,6 +35,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 import static com.metaformsystems.redline.domain.service.Constants.ASSET_PERMISSION;
 import static com.metaformsystems.redline.domain.service.Constants.MEMBERSHIP_CONSTRAINT_OPERATOR;
@@ -53,6 +55,10 @@ import static com.metaformsystems.redline.domain.service.Constants.MEMBERSHIP_EX
 @Service
 public class AssetPublicationService {
 
+    /** DIDs end up inside a CEL string literal, so only DID characters are accepted (no quotes). */
+    static final Pattern DID = Pattern.compile("did:[a-z0-9]+:[A-Za-z0-9.%:_-]+");
+    static final String AUDIENCE_RIGHT_OPERAND = "allowed";
+
     private static final Logger log = LoggerFactory.getLogger(AssetPublicationService.class);
 
     private final ManagementApiClient managementApiClient;
@@ -70,9 +76,17 @@ public class AssetPublicationService {
      * @param endpointUrl               data API URL of this asset
      * @param publicProperties          catalog properties visible to everyone who can see the offer
      * @param requireLegitimateInterest whether the legitimate-interest credential is required as well
+     * @param audience                  DIDs of the partners allowed to see the asset; empty means every member of the
+     *                                  dataspace who holds the required credentials
      */
     public void publish(String participantContextId, Long dataspaceId, String assetId, String endpointUrl,
-                        Map<String, Object> publicProperties, boolean requireLegitimateInterest) {
+                        Map<String, Object> publicProperties, boolean requireLegitimateInterest, List<String> audience) {
+        var partners = audience == null ? List.<String>of() : audience.stream().filter(StringUtils::hasText).distinct().toList();
+        partners.forEach(did -> {
+            if (!DID.matcher(did).matches()) {
+                throw new IllegalArgumentException("Not a valid partner DID: " + did);
+            }
+        });
         var dataspace = dataspaceRepository.findById(dataspaceId)
                 .orElseThrow(() -> new ObjectNotFoundException("Dataspace not found with id: " + dataspaceId));
         var props = dataspace.getProperties() == null ? Map.<String, Object>of() : dataspace.getProperties();
@@ -91,6 +105,7 @@ public class AssetPublicationService {
         properties.put("assetId", assetId);
         properties.put("endpointUrl", endpointUrl);
         properties.put("accessLevel", requireLegitimateInterest ? "LEGITIMATE_INTEREST" : "MEMBERS");
+        properties.put("visibility", partners.isEmpty() ? "DATASPACE" : "SELECTED_PARTNERS");
         var privateProperties = new HashMap<String, Object>();
         privateProperties.put("permission", ASSET_PERMISSION);
         var asset = Asset.Builder.aNewAsset()
@@ -112,6 +127,9 @@ public class AssetPublicationService {
         // 3. policy: every credential is a constraint of the same permission (logical AND)
         var constraints = new ArrayList<PolicySet.Constraint>();
         credentialTypes.forEach(type -> constraints.add(new PolicySet.Constraint(type, MEMBERSHIP_CONSTRAINT_OPERATOR, MEMBERSHIP_CONSTRAINT_RIGHT_OPERAND)));
+        if (!partners.isEmpty()) {
+            constraints.add(new PolicySet.Constraint(ensureAudienceExpression(assetId, partners), MEMBERSHIP_CONSTRAINT_OPERATOR, AUDIENCE_RIGHT_OPERAND));
+        }
         var policy = NewPolicyDefinition.Builder.aNewPolicyDefinition()
                 .id("policy-" + assetId)
                 .policy(new PolicySet(List.of(new PolicySet.Permission("use", constraints))))
@@ -127,6 +145,29 @@ public class AssetPublicationService {
                 .build();
         managementApiClient.createContractDefinition(participantContextId, contractDefinition);
         log.info("Published asset {} for {} requiring {}", assetId, participantContextId, credentialTypes);
+    }
+
+    /**
+     * Registers a CEL expression that only lets the given partners through: the counter-party's identity (the DID
+     * proven by its DCP token) must be one of them. One expression per asset, because each asset has its own list.
+     *
+     * @return the left operand to use in the policy
+     */
+    private String ensureAudienceExpression(String assetId, List<String> partners) {
+        var leftOperand = "BatteryAudience_" + assetId.replaceAll("[^A-Za-z0-9_-]", "_");
+        var list = partners.stream().map(did -> "'" + did + "'").collect(Collectors.joining(", "));
+        try {
+            managementApiClient.createCelExpression(CelExpression.Builder.aNewCelExpression()
+                    .id(leftOperand.toLowerCase() + "_expr_id")
+                    .leftOperand(leftOperand)
+                    .description("Only the selected partners may see and use " + assetId)
+                    .scopes(Set.of("catalog", "contract.negotiation", "transfer.process"))
+                    .expression("ctx.agent.id in [" + list + "]")
+                    .build());
+        } catch (WebClientResponseException.Conflict e) {
+            // already exists
+        }
+        return leftOperand;
     }
 
     private void ensureCelExpression(String credentialType) {

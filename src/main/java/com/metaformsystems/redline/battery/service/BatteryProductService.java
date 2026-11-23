@@ -135,6 +135,7 @@ public class BatteryProductService {
         spec.put("usage", "INDUSTRIAL".equalsIgnoreCase(string(passportSpec, "category")) ? "stationary" : "ev");
         spec.put("operator", Map.of("name", participant.getTenant().getName(), "did", didOf(participant)));
         spec.put("measurement", "Capacity-based state of health computed by the BMS, reported by the operator's telematics gateway");
+        spec.put(AUDIENCE, audienceOf(passportSpec));
         var stream = new BatteryDataProduct(newResourceId("soh", participant), participant.getId(), dataspaceId,
                 ProductKind.SOH_STREAM, "SoH " + string(passportSpec, "batteryId"), STATUS_ACTIVE, spec);
         return publish(productRepository.save(stream), participant);
@@ -150,7 +151,7 @@ public class BatteryProductService {
         var spec = new HashMap<>(product.getSpec());
         changes.forEach((key, value) -> {
             // identity fields are fixed once published
-            if (!"batteryId".equals(key) && !"supplier".equals(key) && !"linkedPassports".equals(key)) {
+            if (!"batteryId".equals(key) && !"supplier".equals(key) && !"linkedPassports".equals(key) && !AUDIENCE.equals(key)) {
                 spec.put(key, value);
             }
         });
@@ -195,7 +196,7 @@ public class BatteryProductService {
         if (!product.isAssetRegistered()) {
             assetPublicationService.publish(contextId, product.getDataspaceId(), product.getResourceId(),
                     properties.dataplaneDataUrl() + "/" + product.getResourceId(),
-                    catalogProperties(product), product.getKind() != ProductKind.MATERIAL_DECLARATION);
+                    catalogProperties(product), product.getKind() != ProductKind.MATERIAL_DECLARATION, audienceOf(product.getSpec()));
             product.setAssetRegistered(true);
         }
         if (changed) {
@@ -207,7 +208,11 @@ public class BatteryProductService {
     Map<String, Object> document(BatteryDataProduct product, Participant participant) {
         return switch (product.getKind()) {
             case MATERIAL_DECLARATION -> DeclarationDocumentBuilder.build(product.getResourceId(), product.getSpec(), product.getComputed());
-            case SOH_STREAM -> new LinkedHashMap<>(product.getSpec());
+            case SOH_STREAM -> {
+                var stream = new LinkedHashMap<>(product.getSpec());
+                stream.remove(AUDIENCE); // who may see it is policy, not content
+                yield stream;
+            }
             case PASSPORT -> {
                 var soh = new LinkedHashMap<String, Object>();
                 if (product.getSohStreamResourceId() != null) {
@@ -306,6 +311,7 @@ public class BatteryProductService {
         view.put("lastPublishedAt", product.getLastPublishedAt() == null ? null : product.getLastPublishedAt().toString());
         view.put("sohStreamResourceId", product.getSohStreamResourceId());
         view.put("batteryId", string(product.getSpec(), "batteryId"));
+        view.put("audience", audienceOf(product.getSpec()));
         var carbon = map(product.getComputed(), "carbonFootprint");
         if (!carbon.isEmpty()) {
             view.put("totalKgCo2ePerUnit", carbon.get("totalKgCo2ePerUnit"));
@@ -328,6 +334,18 @@ public class BatteryProductService {
     }
 
     // ---------------------------------------------------------------- helpers
+
+    /**
+     * Spec key holding the DIDs of the partners a product is restricted to. Absent or empty: everyone in the dataspace
+     * with the required credentials.
+     */
+    public static final String AUDIENCE = "audience";
+
+    static List<String> audienceOf(Map<String, Object> spec) {
+        return spec != null && spec.get(AUDIENCE) instanceof List<?> list
+                ? list.stream().filter(String.class::isInstance).map(String.class::cast).filter(StringUtils::hasText).distinct().toList()
+                : List.of();
+    }
 
     public String didOf(Participant participant) {
         return properties.didOf(participant.getIdentifier());

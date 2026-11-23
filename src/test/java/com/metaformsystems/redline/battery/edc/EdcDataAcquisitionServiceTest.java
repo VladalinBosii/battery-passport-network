@@ -23,6 +23,7 @@ import com.metaformsystems.redline.domain.service.CredentialScopeResolver;
 import com.metaformsystems.redline.domain.service.WebDidResolver;
 import com.metaformsystems.redline.infrastructure.client.management.ManagementApiClient;
 import com.metaformsystems.redline.infrastructure.client.management.dto.Catalog;
+import com.metaformsystems.redline.infrastructure.client.management.dto.ContractAgreement;
 import com.metaformsystems.redline.infrastructure.client.management.dto.ContractNegotiation;
 import com.metaformsystems.redline.infrastructure.client.management.dto.Dataset;
 import com.metaformsystems.redline.infrastructure.client.management.dto.Offer;
@@ -98,11 +99,8 @@ class EdcDataAcquisitionServiceTest {
         catalog.setDataset(List.of(dataset));
         when(management.getCatalog(eq("renewcell-ctx"), any())).thenReturn(catalog);
 
-        when(management.initiateContractNegotiation(eq("renewcell-ctx"), any())).thenReturn("neg-1");
-        var negotiation = new ContractNegotiation();
-        negotiation.setState("FINALIZED");
-        negotiation.setContractAgreementId("agreement-1");
-        when(management.getContractNegotiation("renewcell-ctx", "neg-1")).thenReturn(negotiation);
+        // access was requested on the Explore page and granted
+        when(management.listContracts("renewcell-ctx")).thenReturn(List.of(negotiation("FINALIZED", "CONSUMER", ASSET)));
 
         when(management.initiateTransferProcess(eq("renewcell-ctx"), any())).thenReturn("tp-1", "tp-2");
         var started = new TransferProcess();
@@ -121,12 +119,25 @@ class EdcDataAcquisitionServiceTest {
         provider.shutdown();
     }
 
+    private static ContractNegotiation negotiation(String state, String type, String assetId) {
+        var agreement = new ContractAgreement();
+        agreement.setId("agreement-1");
+        agreement.setAssetId(assetId);
+        var negotiation = new ContractNegotiation();
+        negotiation.setId("neg-" + assetId);
+        negotiation.setState(state);
+        negotiation.setType(type);
+        negotiation.setContractAgreementId("agreement-1");
+        negotiation.setContractAgreement(agreement);
+        return negotiation;
+    }
+
     private static MockResponse json(String body) {
         return new MockResponse().setHeader("Content-Type", "application/json").setBody(body);
     }
 
     @Test
-    void negotiatesTransfersAndReadsTheFirstTime() throws InterruptedException {
+    void usesGrantedAgreementTransfersAndReads() throws InterruptedException {
         provider.enqueue(json("{\"id\":\"" + ASSET + "\",\"version\":3,\"contentHash\":\"abc\",\"content\":{\"public\":{\"batteryId\":\"VM-1\"}}}"));
 
         var data = service.fetch(7L, PROVIDER, ASSET, Map.of());
@@ -138,6 +149,7 @@ class EdcDataAcquisitionServiceTest {
         assertThat(request.getHeader("Authorization")).isEqualTo("Bearer token-1");
         assertThat(stored.get().getAgreementId()).isEqualTo("agreement-1");
         assertThat(stored.get().getTransferProcessId()).isEqualTo("tp-1");
+        verify(management, never()).initiateContractNegotiation(any(), any());
     }
 
     @Test
@@ -148,7 +160,7 @@ class EdcDataAcquisitionServiceTest {
         service.fetch(7L, PROVIDER, ASSET, Map.of());
         service.fetch(7L, PROVIDER, ASSET, Map.of("since", "100"));
 
-        verify(management, times(1)).initiateContractNegotiation(any(), any());
+        verify(management, times(1)).listContracts(any());
         verify(management, times(1)).initiateTransferProcess(any(), any());
         provider.takeRequest();
         assertThat(provider.takeRequest().getPath()).endsWith("?since=100");
@@ -164,7 +176,7 @@ class EdcDataAcquisitionServiceTest {
         assertThat(data.version()).isEqualTo(2);
         provider.takeRequest();
         assertThat(provider.takeRequest().getHeader("Authorization")).isEqualTo("Bearer token-2");
-        verify(management, times(1)).initiateContractNegotiation(any(), any());
+        verify(management, never()).initiateContractNegotiation(any(), any());
         verify(management, times(2)).initiateTransferProcess(any(), any());
     }
 
@@ -181,24 +193,27 @@ class EdcDataAcquisitionServiceTest {
     }
 
     @Test
-    void failsWhenProviderDeclinesContract() {
-        var terminated = new ContractNegotiation();
-        terminated.setState("TERMINATED");
-        when(management.getContractNegotiation("renewcell-ctx", "neg-1")).thenReturn(terminated);
+    void asksToRequestAccessWhenThereIsNoAgreement() {
+        when(management.listContracts("renewcell-ctx")).thenReturn(List.of());
 
         assertThatThrownBy(() -> service.fetch(7L, PROVIDER, ASSET, Map.of()))
-                .isInstanceOf(AcquisitionException.class)
-                .hasMessageContaining("declined");
+                .isInstanceOf(NoAccessException.class)
+                .hasMessageContaining("Explore");
+        verify(management, never()).initiateContractNegotiation(any(), any());
+        verify(management, never()).initiateTransferProcess(any(), any());
     }
 
     @Test
-    void timesOutWhenNegotiationNeverFinishes() {
-        var requested = new ContractNegotiation();
-        requested.setState("REQUESTED");
-        when(management.getContractNegotiation("renewcell-ctx", "neg-1")).thenReturn(requested);
+    void ignoresPendingNegotiationsAndProviderSideAgreements() {
+        when(management.listContracts("renewcell-ctx")).thenReturn(List.of(
+                negotiation("REQUESTED", "CONSUMER", ASSET), negotiation("FINALIZED", "PROVIDER", ASSET)));
 
         assertThatThrownBy(() -> service.fetch(7L, PROVIDER, ASSET, Map.of()))
-                .isInstanceOf(AcquisitionException.class)
-                .hasMessageContaining("Timed out");
+                .isInstanceOf(NoAccessException.class);
+    }
+
+    @Test
+    void listsGrantedAssets() {
+        assertThat(service.grantedAgreements(7L)).containsEntry(ASSET, "agreement-1");
     }
 }
