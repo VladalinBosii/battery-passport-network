@@ -115,7 +115,8 @@ export class CatalogService {
                     useCaseLabel: useCases.find(uc => uc.id === useCaseId)?.label ?? '',
                     size: ds["edc:properties"]?.["edc:size"] as unknown as number ?? undefined,
                     description: ds["edc:properties"]?.['description'] ?? ds["edc:properties"]?.["edc:description"] ?? 'N/A',
-                    id: ds["edc:properties"]?.["edc:fileId"] ?? 'N/A',
+                    // battery data products have no fileId; the asset id keeps rows (and their buttons) apart
+                    id: ds["edc:properties"]?.["edc:fileId"] ?? ds["edc:properties"]?.["edc:assetId"] ?? (ds as any)["@id"] ?? 'N/A',
                     origin: "remote",
                     uploadedAt: 'N/A',
                     // Use the passed label if available, otherwise leave undefined —

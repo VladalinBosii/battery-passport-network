@@ -201,6 +201,16 @@ export class ExploreListComponent implements OnInit {
     }
 
     async viewData(file: FileAsset): Promise<void> {
+        // Battery data products are read server-side by Redline and shown in the battery views;
+        // the browser cannot reach the provider's data plane directly.
+        const batteryKind = file.catalogDataset?.['edc:properties']?.['edc:batteryDataKind'] as unknown as string | undefined;
+        if (batteryKind && file.assetId && file.partnerDid) {
+            const props = file.catalogDataset!['edc:properties'] as Record<string, any>;
+            this.router.navigate(['/battery/remote', file.assetId], {
+                queryParams: { providerDid: file.partnerDid, kind: batteryKind, name: props['edc:batteryId'] ?? props['edc:name'] ?? file.assetId }
+            });
+            return;
+        }
         this.navigatingToData = file.assetId ?? null;
 
         const token = await this.transferService.requestTransferAndViewData(file);
