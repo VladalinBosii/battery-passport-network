@@ -50,7 +50,7 @@ public class CorsFilter implements ContainerRequestFilter, ContainerResponseFilt
             if (isAllowed(origin)) {
                 builder.header("Access-Control-Allow-Origin", origin)
                         .header("Access-Control-Allow-Methods", "GET, OPTIONS")
-                        .header("Access-Control-Allow-Headers", "Authorization, Content-Type, Accept")
+                        .header("Access-Control-Allow-Headers", "Authorization, Content-Type, Accept, X-Requested-With")
                         .header("Access-Control-Max-Age", "3600")
                         .header("Vary", ORIGIN);
             }
