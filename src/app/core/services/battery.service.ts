@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
+import { HttpBackend, HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { Observable, throwError } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { ConfigService } from './config.service';
@@ -16,6 +16,8 @@ import {
 @Injectable({ providedIn: 'root' })
 export class BatteryService {
     private http = inject(HttpClient);
+    /** Bypasses the interceptors; used for the public passport API on the data plane. */
+    private publicHttp = new HttpClient(inject(HttpBackend));
     private configService = inject(ConfigService);
     private authService = inject(AuthService);
 
@@ -40,7 +42,7 @@ export class BatteryService {
     }
 
     getPublicPassport(resourceId: string): Observable<Record<string, any>> {
-        return this.http.get<Record<string, any>>(this.publicPassportUrl(resourceId)).pipe(catchError(this.handleError));
+        return this.publicHttp.get<Record<string, any>>(this.publicPassportUrl(resourceId)).pipe(catchError(this.handleError));
     }
 
     listProducts(kind?: ProductKind): Observable<ProductSummary[]> {
