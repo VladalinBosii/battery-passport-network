@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpBackend, HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
-import { Observable, throwError } from 'rxjs';
+import { Observable, firstValueFrom, throwError } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { ConfigService } from './config.service';
 import { AuthService } from './auth.service';
@@ -76,6 +76,33 @@ export class BatteryService {
 
     partners(dataspaceId: number): Observable<Partner[]> {
         return this.http.get<Partner[]>(`${this.base}/partners`, { params: { dataspaceId } }).pipe(catchError(this.handleError));
+    }
+
+    /** Starts a contract negotiation for a partner's data product (same as Request Access on the Explore page). */
+    requestAccess(providerDid: string, assetId: string): Observable<{ negotiationId: string; state: string }> {
+        return this.http.post<{ negotiationId: string; state: string }>(`${this.base}/access-requests`, { providerDid, assetId })
+            .pipe(catchError(this.handleError));
+    }
+
+    accessRequestState(negotiationId: string): Observable<{ negotiationId: string; state: string }> {
+        return this.http.get<{ negotiationId: string; state: string }>(`${this.base}/access-requests/${encodeURIComponent(negotiationId)}`)
+            .pipe(catchError(this.handleError));
+    }
+
+    /**
+     * Requests access and waits for the provider's answer. Resolves with FINALIZED (granted), TERMINATED (declined)
+     * or the last state when the wait ends (the negotiation keeps running in the background).
+     */
+    async requestAccessAndWait(providerDid: string, assetId: string, timeoutMs = 120_000): Promise<string> {
+        const { negotiationId } = await firstValueFrom(this.requestAccess(providerDid, assetId));
+        const deadline = Date.now() + timeoutMs;
+        let state = 'REQUESTED';
+        while (Date.now() < deadline) {
+            await new Promise(r => setTimeout(r, 2000));
+            state = (await firstValueFrom(this.accessRequestState(negotiationId))).state;
+            if (state === 'FINALIZED' || state === 'TERMINATED') break;
+        }
+        return state;
     }
 
     discover(kind?: ProductKind): Observable<DiscoveredProduct[]> {

@@ -69,6 +69,8 @@ export interface DiscoveredProduct {
     visibility?: string;
     /** Whether this participant holds a contract agreement for the asset (requested on the Explore page). */
     accessGranted?: boolean;
+    /** GRANTED, PENDING (negotiation running), DECLINED (provider's policy refused) or NONE. */
+    accessState?: 'GRANTED' | 'PENDING' | 'DECLINED' | 'NONE';
     providerDid: string;
     providerName?: string;
     dataspace?: string;

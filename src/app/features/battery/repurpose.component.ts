@@ -42,8 +42,8 @@ import { DiscoveredProduct, RepurposeResult } from '../../core/models/battery.mo
               <tr>
                 <td><input type="checkbox" class="rounded" [checked]="selected().has(s.assetId)" (change)="toggle(s)" [disabled]="!s.accessGranted" [attr.aria-label]="'Select ' + s.batteryId"/></td>
                 <td class="font-medium">{{ s.batteryId }}</td><td>{{ s.chemistry }}</td><td>{{ s.providerName }}</td><td>{{ s.dataspace }}</td>
-                <td>@if (s.accessGranted) { access granted } @else { <a routerLink="/explore" class="text-primary-700 dark:text-primary-300 hover:underline">request access</a> }</td>
-                <td>@if (!s.sohAssetId) { not offered } @else if (sohGranted(s)) { access granted } @else { <a routerLink="/explore" class="text-primary-700 dark:text-primary-300 hover:underline">request access</a> }</td>
+                <td>@if (s.accessGranted) { access granted } @else { <a routerLink="/battery/network" class="text-primary-700 dark:text-primary-300 hover:underline">request access</a> }</td>
+                <td>@if (!s.sohAssetId) { not offered } @else if (sohGranted(s)) { access granted } @else { <a routerLink="/battery/network" class="text-primary-700 dark:text-primary-300 hover:underline">request access</a> }</td>
               </tr>
             }
           </tbody>
@@ -51,7 +51,7 @@ import { DiscoveredProduct, RepurposeResult } from '../../core/models/battery.mo
       } @else if (!loading()) {
         <p class="empty">No EV passports are offered to you. You need the legitimate-interest credential of the automotive dataspace (join it with that role) and the manufacturer as partner.</p>
       }
-      <p class="hint mt-2">Request access to a battery's passport and live SoH on the Explore page first; the operator's policy decides.</p>
+      <p class="hint mt-2">Request access to a battery's passport and live SoH first (Network or Explore); the operator's policy decides.</p>
       <div class="flex justify-end mt-4">
         <button class="btn-secondary" (click)="run(true)" [disabled]="!selected().size || running()">Check suitability</button>
       </div>

@@ -90,7 +90,7 @@ interface InputRow { product: DiscoveredProduct; quantity: number; component: st
               @if (o.accessGranted) {
                 <button class="btn-secondary" (click)="addInput(o)" [disabled]="isSelected(o)">{{ isSelected(o) ? 'Added' : 'Add as input' }}</button>
               } @else {
-                <a routerLink="/explore" class="btn-secondary">Request access in Explore</a>
+                <a routerLink="/battery/network" class="btn-secondary">Request access first</a>
               }
             </li>
           }
