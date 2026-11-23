@@ -70,6 +70,21 @@ data:
   edc.iam.dcp.scopes.bike-membership.type: "POLICY"
   edc.iam.dcp.scopes.bike-membership.value: "org.eclipse.dspace.dcp.vc.type:BikeMembershipCredential:read"
   edc.iam.dcp.scopes.bike-membership.prefix-mapping: "BikeMembershipCredential"
+
+  edc.iam.dcp.scopes.auto-battery-membership.id: "auto-battery-membership-scope"
+  edc.iam.dcp.scopes.auto-battery-membership.type: "POLICY"
+  edc.iam.dcp.scopes.auto-battery-membership.value: "org.eclipse.dspace.dcp.vc.type:AutoBatteryMembershipCredential:read"
+  edc.iam.dcp.scopes.auto-battery-membership.prefix-mapping: "AutoBatteryMembershipCredential"
+
+  edc.iam.dcp.scopes.industrial-battery-membership.id: "industrial-battery-membership-scope"
+  edc.iam.dcp.scopes.industrial-battery-membership.type: "POLICY"
+  edc.iam.dcp.scopes.industrial-battery-membership.value: "org.eclipse.dspace.dcp.vc.type:IndustrialBatteryMembershipCredential:read"
+  edc.iam.dcp.scopes.industrial-battery-membership.prefix-mapping: "IndustrialBatteryMembershipCredential"
+
+  edc.iam.dcp.scopes.battery-legitimate-interest.id: "battery-legitimate-interest-scope"
+  edc.iam.dcp.scopes.battery-legitimate-interest.type: "POLICY"
+  edc.iam.dcp.scopes.battery-legitimate-interest.value: "org.eclipse.dspace.dcp.vc.type:BatteryLegitimateInterestCredential:read"
+  edc.iam.dcp.scopes.battery-legitimate-interest.prefix-mapping: "BatteryLegitimateInterestCredential"
   # Trusted Issuers
   edc.iam.trusted-issuer.issuer.id: "did:web:issuerservice.edc-v.svc.cluster.local%3A10016:issuer"
 
