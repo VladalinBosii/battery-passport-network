@@ -155,6 +155,28 @@ spec:
                 curl -sf -X POST "$(battery "$1" "$2")/$5" -H "$J" -d "$6" | jq -r '"\(.id) \(.resourceId)"'
               }
 
+              # grant <tenantId> <participantId> <provider identifier> <assetId> <name>
+              # Requests access to a partner's data product exactly like the Explore page does (catalog, then a contract
+              # negotiation with the offer); the provider's policy decides. Waits until the agreement exists.
+              grant() {
+                pdid="$DID_PREFIX$3"; base="$R/service-providers/$SP/tenants/$1/participants/$2"
+                i=0
+                while :; do
+                  if curl -sf "$base/contracts" | jq -e --arg a "$4" 'any(.[]; .assetId==$a and .agreementId != null)' > /dev/null 2>&1; then
+                    log "$5: access granted"; return
+                  fi
+                  ds=$(curl -sf -X POST "$base/catalog" -H "$J" -d "$(jq -n --arg d "$pdid" '{counterPartyId:$d}')" \
+                    | jq -c --arg a "$4" '[.dataset[]? | select(."@id"==$a)][0] // empty')
+                  if [ -n "$ds" ]; then
+                    req=$(echo "$ds" | jq -c --arg a "$4" --arg d "$pdid" \
+                      '{assetId:$a, providerId:$d, offerId:.hasPolicy[0]."@id", permissions:[.hasPolicy[0].permission[]?.constraint[]?]}')
+                    curl -sf -X POST "$base/contracts" -H "$J" -d "$req" > /dev/null || true
+                  fi
+                  i=$((i+1)); [ $i -gt 18 ] && { log "WARNING: $5: access not granted yet, request it on the Explore page"; return; }
+                  sleep 10
+                done
+              }
+
               # sync with retries: credentials of freshly onboarded companies can take a moment
               sync() { # <tenantId> <participantId> <productId> <name>
                 i=0
@@ -191,6 +213,7 @@ spec:
                 ownProcessKgCo2ePerUnit:12, methodology:"ISO 14067:2018, cradle-to-gate", verification:"Self-declared"},
                 inputs:[{component:"Steel coil", providerDid:$did, assetId:$a, quantity:150}]}')
               set -- $(create "$FRAME_T" "$FRAME_P" MATERIAL_DECLARATION "Galvanised steel storage rack" declarations "$RACK_SPEC"); RACK_ID=$1; RACK_ASSET=$2
+              grant "$FRAME_T" "$FRAME_P" helixsteel "$STEEL_ASSET" "FrameForge -> HelixSteel steel coil"
               sync "$FRAME_T" "$FRAME_P" "$ENCL_ID" "FrameForge enclosure"
               sync "$FRAME_T" "$FRAME_P" "$RACK_ID" "FrameForge rack"
 
@@ -210,6 +233,7 @@ spec:
                 performance:{roundTripEfficiency:0.94, capacityFadeLimit:"70 % SoH", warrantyYears:12}},
                 inputs:[{component:"Battery enclosure", providerDid:$did, assetId:$a, quantity:4}]}')
               set -- $(create "$CELL_T" "$CELL_P" PASSPORT "CEL-GS280-2026-0001" passports "$CELL_SPEC"); CELL_ID=$1
+              grant "$CELL_T" "$CELL_P" frameforge "$ENCL_ASSET" "Cellara -> FrameForge enclosure"
               sync "$CELL_T" "$CELL_P" "$CELL_ID" "Cellara passport"
 
               # UC1 sources: VoltaMotors EV battery passports with live state of health
