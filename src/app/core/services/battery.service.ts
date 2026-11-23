@@ -5,6 +5,7 @@ import { catchError } from 'rxjs/operators';
 import { ConfigService } from './config.service';
 import { AuthService } from './auth.service';
 import {
+    Partner,
     DiscoveredProduct, InputSpec, ProductDetail, ProductKind, ProductSummary, RemoteData,
     RepurposeRequest, RepurposeResult, SyncResult
 } from '../models/battery.model';
@@ -69,6 +70,10 @@ export class BatteryService {
 
     sync(id: number): Observable<ProductSummary & { sync: SyncResult }> {
         return this.http.post<ProductSummary & { sync: SyncResult }>(`${this.base}/products/${id}/sync`, {}).pipe(catchError(this.handleError));
+    }
+
+    partners(dataspaceId: number): Observable<Partner[]> {
+        return this.http.get<Partner[]>(`${this.base}/partners`, { params: { dataspaceId } }).pipe(catchError(this.handleError));
     }
 
     discover(kind?: ProductKind): Observable<DiscoveredProduct[]> {

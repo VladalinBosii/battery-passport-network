@@ -3,6 +3,7 @@ import { CommonModule, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
+import { AudiencePickerComponent } from './components/audience-picker.component';
 import { BatteryService } from '../../core/services/battery.service';
 import { AuthService } from '../../core/services/auth.service';
 import { DataspaceService } from '../../core/services/dataspace.service';
@@ -17,7 +18,7 @@ import { DiscoveredProduct, RepurposeResult } from '../../core/models/battery.mo
 @Component({
     selector: 'app-repurpose',
     standalone: true,
-    imports: [CommonModule, FormsModule, RouterLink, DecimalPipe],
+    imports: [CommonModule, FormsModule, RouterLink, DecimalPipe, AudiencePickerComponent],
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: { class: 'bpn bpn-stack block p-4 md:p-8' },
     template: `
@@ -35,13 +36,14 @@ import { DiscoveredProduct, RepurposeResult } from '../../core/models/battery.mo
       </div>
       @if (sources().length) {
         <table class="data-table mt-3">
-          <thead><tr><th></th><th>Battery</th><th>Chemistry</th><th>Operator</th><th>Dataspace</th><th>Live SoH</th></tr></thead>
+          <thead><tr><th></th><th>Battery</th><th>Chemistry</th><th>Operator</th><th>Dataspace</th><th>Passport</th><th>Live SoH</th></tr></thead>
           <tbody>
             @for (s of sources(); track s.assetId) {
               <tr>
-                <td><input type="checkbox" class="rounded" [checked]="selected().has(s.assetId)" (change)="toggle(s)" [attr.aria-label]="'Select ' + s.batteryId"/></td>
+                <td><input type="checkbox" class="rounded" [checked]="selected().has(s.assetId)" (change)="toggle(s)" [disabled]="!s.accessGranted" [attr.aria-label]="'Select ' + s.batteryId"/></td>
                 <td class="font-medium">{{ s.batteryId }}</td><td>{{ s.chemistry }}</td><td>{{ s.providerName }}</td><td>{{ s.dataspace }}</td>
-                <td>{{ s.sohAssetId ? 'available' : 'not offered' }}</td>
+                <td>@if (s.accessGranted) { access granted } @else { <a routerLink="/explore" class="text-primary-700 dark:text-primary-300 hover:underline">request access</a> }</td>
+                <td>@if (!s.sohAssetId) { not offered } @else if (sohGranted(s)) { access granted } @else { <a routerLink="/explore" class="text-primary-700 dark:text-primary-300 hover:underline">request access</a> }</td>
               </tr>
             }
           </tbody>
@@ -49,6 +51,7 @@ import { DiscoveredProduct, RepurposeResult } from '../../core/models/battery.mo
       } @else if (!loading()) {
         <p class="empty">No EV passports are offered to you. You need the legitimate-interest credential of the automotive dataspace (join it with that role) and the manufacturer as partner.</p>
       }
+      <p class="hint mt-2">Request access to a battery's passport and live SoH on the Explore page first; the operator's policy decides.</p>
       <div class="flex justify-end mt-4">
         <button class="btn-secondary" (click)="run(true)" [disabled]="!selected().size || running()">Check suitability</button>
       </div>
@@ -67,7 +70,7 @@ import { DiscoveredProduct, RepurposeResult } from '../../core/models/battery.mo
       </div>
       <div class="mt-4">
         <p class="label">New components (optional)</p>
-        <p class="hint">A rack or enclosure from a supplier in the network: its declaration is rolled into the new passport like any other input.</p>
+        <p class="hint">A rack or enclosure from a supplier in the network: its declaration is rolled into the new passport like any other input. Only declarations you have been granted access to are listed.</p>
         <div class="flex flex-wrap gap-2 mt-2">
           @for (d of declarations(); track d.assetId) {
             <button class="btn-secondary" [class.tab-active]="componentAsset() === d.assetId" (click)="componentAsset.set(componentAsset() === d.assetId ? null : d.assetId)">
@@ -78,8 +81,9 @@ import { DiscoveredProduct, RepurposeResult } from '../../core/models/battery.mo
           <label class="text-sm inline-block mt-2">Quantity<input class="input mt-1 w-32" type="number" min="1" [(ngModel)]="componentQuantity"/></label>
         }
       </div>
+      <div class="mt-4"><app-audience-picker [dataspaceId]="dataspaceId" note="still only those with the legitimate-interest credential" (audienceChange)="audience = $event"/></div>
       <div class="flex justify-end mt-4">
-        <button class="btn-primary" (click)="run(false)" [disabled]="!selected().size || !batteryId || running()">
+        <button class="btn-primary" (click)="run(false)" [disabled]="!selected().size || !batteryId || running() || audience === null">
           {{ running() ? 'Fetching and checking...' : 'Create repurposed battery' }}</button>
       </div>
     </section>
@@ -131,7 +135,7 @@ export class RepurposeComponent implements OnInit {
     readonly result = signal<RepurposeResult | null>(null);
     readonly componentAsset = signal<string | null>(null);
     readonly sources = computed(() => this.offers().filter(o => o.kind === 'PASSPORT' && (o.batteryCategory === 'EV' || o.batteryCategory === 'LMT')));
-    readonly declarations = computed(() => this.offers().filter(o => o.kind === 'MATERIAL_DECLARATION'));
+    readonly declarations = computed(() => this.offers().filter(o => o.kind === 'MATERIAL_DECLARATION' && o.accessGranted));
 
     batteryId = '';
     batteryModel = 'Second-life storage unit';
@@ -140,6 +144,7 @@ export class RepurposeComponent implements OnInit {
     cycles = 3000;
     componentQuantity = 1;
     dataspaceId: number | null = null;
+    audience: string[] | null = [];
 
     async ngOnInit(): Promise<void> {
         const user = this.auth.getRedlineUser();
@@ -169,17 +174,22 @@ export class RepurposeComponent implements OnInit {
         this.selected.set(next);
     }
 
+    /** Whether access to the battery's live SoH stream has been granted (requested on the Explore page). */
+    sohGranted(s: DiscoveredProduct): boolean {
+        return !!s.sohAssetId && !!this.offers().find(o => o.assetId === s.sohAssetId)?.accessGranted;
+    }
+
     async run(dryRun: boolean): Promise<void> {
         if (!this.dataspaceId) return;
         this.running.set(true);
         const sources = this.sources().filter(s => this.selected().has(s.assetId))
-            .map(s => ({ providerDid: s.providerDid, passportAssetId: s.assetId, sohAssetId: s.sohAssetId }));
+            .map(s => ({ providerDid: s.providerDid, passportAssetId: s.assetId, sohAssetId: this.sohGranted(s) ? s.sohAssetId : undefined }));
         const component = this.declarations().find(d => d.assetId === this.componentAsset());
         try {
             const result = await firstValueFrom(this.battery.repurpose({
                 dataspaceId: this.dataspaceId, batteryId: this.batteryId, batteryModel: this.batteryModel,
                 manufacturingPlace: this.manufacturingPlace || undefined, ownProcessKgCo2ePerUnit: this.ownCo2,
-                expectedLifetimeCycles: this.cycles, sources, dryRun,
+                expectedLifetimeCycles: this.cycles, sources, dryRun, audience: this.audience ?? [],
                 inputs: component ? [{ component: component.name ?? 'Component', providerDid: component.providerDid, assetId: component.assetId, quantity: this.componentQuantity }] : []
             }));
             this.result.set(result);

@@ -110,11 +110,11 @@ export class CatalogService {
             return catalog.dataset.map(ds => {
                 const useCaseId = ds["edc:properties"]?.["edc:useCase"] as unknown as string;
                 return {
-                    name: ds["edc:properties"]?.["edc:originalFilename"] ?? 'N/A',
+                    name: ds["edc:properties"]?.["edc:originalFilename"] ?? ds["edc:properties"]?.["edc:name"] ?? 'N/A',
                     useCase: useCaseId ?? 'N/A',
                     useCaseLabel: useCases.find(uc => uc.id === useCaseId)?.label ?? '',
                     size: ds["edc:properties"]?.["edc:size"] as unknown as number ?? undefined,
-                    description: ds["edc:properties"]?.['description'] ?? 'N/A',
+                    description: ds["edc:properties"]?.['description'] ?? ds["edc:properties"]?.["edc:description"] ?? 'N/A',
                     id: ds["edc:properties"]?.["edc:fileId"] ?? 'N/A',
                     origin: "remote",
                     uploadedAt: 'N/A',

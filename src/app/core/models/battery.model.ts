@@ -13,6 +13,8 @@ export interface SupplyInputView {
 }
 
 export interface ProductSummary {
+    /** DIDs of the partners the product is restricted to; empty means everyone in the dataspace. */
+    audience?: string[];
     id: number;
     resourceId: string;
     kind: ProductKind;
@@ -63,6 +65,10 @@ export interface DiscoveredProduct {
     status?: string;
     sohAssetId?: string;
     accessLevel?: string;
+    /** DATASPACE: every member with the required credentials; SELECTED_PARTNERS: only some partners. */
+    visibility?: string;
+    /** Whether this participant holds a contract agreement for the asset (requested on the Explore page). */
+    accessGranted?: boolean;
     providerDid: string;
     providerName?: string;
     dataspace?: string;
@@ -105,6 +111,12 @@ export interface RepurposeRequest {
     inputs?: InputSpec[];
     dismantling?: Record<string, any>;
     dryRun: boolean;
+    audience?: string[];
+}
+
+export interface Partner {
+    did: string;
+    nickname?: string;
 }
 
 export interface RepurposeStep {

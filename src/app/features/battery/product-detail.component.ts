@@ -28,6 +28,7 @@ import { QrCodeComponent } from './components/qr-code.component';
           <p class="eyebrow">{{ kindLabel(p.kind) }} · version {{ p.publishedVersion }}</p>
           <h1 class="page-title">{{ p.batteryId || p.title }}</h1>
           <p class="mono mt-1">Asset {{ p.resourceId }} · published {{ p.lastPublishedAt | date:'medium' }}</p>
+          <p class="hint mt-1">Visible to: {{ p.audience?.length ? p.audience!.length + ' selected partner' + (p.audience!.length > 1 ? 's' : '') : 'everyone in the dataspace' }}{{ p.kind !== 'MATERIAL_DECLARATION' ? ' with the legitimate-interest credential' : '' }}</p>
         </div>
         <div class="flex flex-wrap gap-2">
           @if (p.inputs.length) {

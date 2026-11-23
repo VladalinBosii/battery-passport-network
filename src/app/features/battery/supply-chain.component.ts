@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
+import { AudiencePickerComponent } from './components/audience-picker.component';
 import { firstValueFrom } from 'rxjs';
 import { BatteryService } from '../../core/services/battery.service';
 import { AuthService } from '../../core/services/auth.service';
@@ -19,7 +20,7 @@ interface InputRow { product: DiscoveredProduct; quantity: number; component: st
 @Component({
     selector: 'app-supply-chain',
     standalone: true,
-    imports: [CommonModule, FormsModule],
+    imports: [CommonModule, FormsModule, RouterLink, AudiencePickerComponent],
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: { class: 'bpn bpn-stack block p-4 md:p-8' },
     template: `
@@ -86,7 +87,11 @@ interface InputRow { product: DiscoveredProduct; quantity: number; component: st
             <li class="py-2 flex items-center justify-between gap-3">
               <div><p class="text-sm font-medium text-gray-900 dark:text-white">{{ o.name }}</p>
                 <p class="hint">{{ o.providerName }} · {{ o.dataspace }}</p></div>
-              <button class="btn-secondary" (click)="addInput(o)" [disabled]="isSelected(o)">{{ isSelected(o) ? 'Added' : 'Add as input' }}</button>
+              @if (o.accessGranted) {
+                <button class="btn-secondary" (click)="addInput(o)" [disabled]="isSelected(o)">{{ isSelected(o) ? 'Added' : 'Add as input' }}</button>
+              } @else {
+                <a routerLink="/explore" class="btn-secondary">Request access in Explore</a>
+              }
             </li>
           }
         </ul>
@@ -100,8 +105,10 @@ interface InputRow { product: DiscoveredProduct; quantity: number; component: st
       }
     </section>
 
+    <app-audience-picker [dataspaceId]="dataspaceId" (audienceChange)="audience = $event"/>
+
     <div class="flex justify-end">
-      <button class="btn-primary" (click)="publish()" [disabled]="publishing() || !component || ownCo2 === null">
+      <button class="btn-primary" (click)="publish()" [disabled]="publishing() || !component || ownCo2 === null || audience === null">
         {{ publishing() ? 'Publishing...' : 'Publish declaration' }}</button>
     </div>
   `
@@ -129,6 +136,7 @@ export class SupplyChainComponent implements OnInit {
     methodology = 'ISO 14067:2018, cradle-to-gate';
     materials: MaterialLine[] = [];
     substances: SubstanceLine[] = [];
+    audience: string[] | null = [];
 
     async ngOnInit(): Promise<void> {
         const user = this.auth.getRedlineUser();
@@ -175,7 +183,8 @@ export class SupplyChainComponent implements OnInit {
             ownProcessKgCo2ePerUnit: this.ownCo2, productionSite: this.productionSite || undefined,
             steelRoute: this.steelRoute || undefined, methodology: this.methodology, verification: 'Self-declared',
             materials: this.materials.filter(m => m.material.trim()),
-            substancesOfConcern: this.substances.filter(s => s.name.trim())
+            substancesOfConcern: this.substances.filter(s => s.name.trim()),
+            audience: this.audience ?? []
         };
         const inputs: InputSpec[] = this.inputs().map(r => ({ component: r.component, providerDid: r.product.providerDid, assetId: r.product.assetId, quantity: r.quantity }));
         try {
@@ -183,7 +192,7 @@ export class SupplyChainComponent implements OnInit {
             if (inputs.length) {
                 await firstValueFrom(this.battery.sync(created.id));
             }
-            this.notifications.showSuccess('Declaration published', `${created.title} is now offered to dataspace members.`);
+            this.notifications.showSuccess('Declaration published', this.audience?.length ? `${created.title} is now offered to the selected partners.` : `${created.title} is now offered to dataspace members.`);
             this.router.navigate(['/battery/products', created.id]);
         } catch (e) {
             this.notifications.showError('Not published', (e as Error).message);

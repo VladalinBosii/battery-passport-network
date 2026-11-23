@@ -20,8 +20,9 @@ import { DiscoveredProduct, ProductKind } from '../../core/models/battery.model'
       <div>
         <p class="eyebrow">Network</p>
         <h1 class="page-title">Partners' battery data</h1>
-        <p class="page-intro">Offers from partners in all your dataspaces. Opening one negotiates an EDC contract and starts a transfer in the
-          background; the data is then read from the partner's data plane with a token that only opens that one asset.</p>
+        <p class="page-intro">Offers from partners in all your dataspaces. Request access to one on the Explore page (an EDC contract
+          negotiation that the partner's policy decides). Once granted, opening it starts a transfer and reads the partner's data plane with a
+          token that only opens that one asset.</p>
       </div>
       <button class="btn-secondary" (click)="load()" [disabled]="loading()">{{ loading() ? 'Reading catalogs...' : 'Refresh' }}</button>
     </header>
@@ -38,7 +39,7 @@ import { DiscoveredProduct, ProductKind } from '../../core/models/battery.model'
       @if (visible().length) {
         <div class="overflow-x-auto">
           <table class="data-table">
-            <thead><tr><th>Data product</th><th>Type</th><th>Partner</th><th>Dataspace</th><th>Access</th><th></th></tr></thead>
+            <thead><tr><th>Data product</th><th>Type</th><th>Partner</th><th>Dataspace</th><th>Policy</th><th>Your access</th><th></th></tr></thead>
             <tbody>
               @for (o of visible(); track o.assetId) {
                 <tr>
@@ -47,10 +48,16 @@ import { DiscoveredProduct, ProductKind } from '../../core/models/battery.model'
                   <td>{{ o.providerName }}</td>
                   <td>{{ o.dataspace }}</td>
                   <td>@if (o.accessLevel === 'LEGITIMATE_INTEREST') { <span class="badge badge-restricted">Legitimate interest</span> }
-                      @else { <span class="badge badge-neutral">Members</span> }</td>
+                      @else { <span class="badge badge-neutral">Members</span> }
+                      @if (o.visibility === 'SELECTED_PARTNERS') { <span class="badge badge-neutral">Selected partners</span> }</td>
+                  <td>@if (o.accessGranted) { <span class="badge">Granted</span> } @else { <span class="badge badge-neutral">Not requested</span> }</td>
                   <td class="text-right whitespace-nowrap">
+                    @if (!o.accessGranted) {
+                      <a routerLink="/explore" class="text-sm font-medium text-primary-700 dark:text-primary-300 hover:underline">Request access</a>
+                    } @else {
                     <a [routerLink]="['/battery/remote', o.assetId]" [queryParams]="{ providerDid: o.providerDid, kind: o.kind, name: o.batteryId || o.name }"
                        class="text-sm font-medium text-primary-700 dark:text-primary-300 hover:underline">{{ o.kind === 'SOH_STREAM' ? 'Live view' : 'Open' }}</a>
+                    }
                   </td>
                 </tr>
               }

@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
+import { AudiencePickerComponent } from './components/audience-picker.component';
 import { BatteryService } from '../../core/services/battery.service';
 import { AuthService } from '../../core/services/auth.service';
 import { DataspaceService } from '../../core/services/dataspace.service';
@@ -16,7 +17,7 @@ interface InputRow { product: DiscoveredProduct; quantity: number; component: st
 @Component({
     selector: 'app-create-passport',
     standalone: true,
-    imports: [CommonModule, FormsModule, RouterLink],
+    imports: [CommonModule, FormsModule, RouterLink, AudiencePickerComponent],
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: { class: 'bpn bpn-stack block p-4 md:p-8' },
     template: `
@@ -73,7 +74,11 @@ interface InputRow { product: DiscoveredProduct; quantity: number; component: st
       @for (o of offers(); track o.assetId) {
         <div class="py-2 flex items-center justify-between gap-3 border-b border-gray-100 dark:border-gray-700">
           <div><p class="text-sm font-medium text-gray-900 dark:text-white">{{ o.name }}</p><p class="hint">{{ o.providerName }}</p></div>
-          <button class="btn-secondary" (click)="addInput(o)" [disabled]="isSelected(o)">{{ isSelected(o) ? 'Added' : 'Add' }}</button>
+          @if (o.accessGranted) {
+            <button class="btn-secondary" (click)="addInput(o)" [disabled]="isSelected(o)">{{ isSelected(o) ? 'Added' : 'Add' }}</button>
+          } @else {
+            <a routerLink="/explore" class="btn-secondary">Request access in Explore</a>
+          }
         </div>
       }
       @for (row of inputs(); track row.product.assetId) {
@@ -85,8 +90,10 @@ interface InputRow { product: DiscoveredProduct; quantity: number; component: st
       }
     </section>
 
+    <app-audience-picker [dataspaceId]="dataspaceId" note="still only those with the legitimate-interest credential" (audienceChange)="audience = $event"/>
+
     <div class="flex justify-end">
-      <button class="btn-primary" (click)="create()" [disabled]="saving() || !spec['batteryId']">{{ saving() ? 'Publishing...' : 'Create and publish passport' }}</button>
+      <button class="btn-primary" (click)="create()" [disabled]="saving() || !spec['batteryId'] || audience === null">{{ saving() ? 'Publishing...' : 'Create and publish passport' }}</button>
     </div>
   `
 })
@@ -103,6 +110,7 @@ export class CreatePassportComponent implements OnInit {
     readonly loadingOffers = signal(false);
     readonly saving = signal(false);
     dataspaceId: number | null = null;
+    audience: string[] | null = [];
     spec: Record<string, any> = { category: 'INDUSTRIAL', ownProcessKgCo2ePerUnit: 0 };
     materials: MaterialLine[] = [];
 
@@ -140,7 +148,7 @@ export class CreatePassportComponent implements OnInit {
     async create(): Promise<void> {
         if (!this.dataspaceId) return;
         this.saving.set(true);
-        const spec = { ...this.spec, materials: this.materials.filter(m => m.material.trim()) };
+        const spec = { ...this.spec, materials: this.materials.filter(m => m.material.trim()), audience: this.audience ?? [] };
         const inputs = this.inputs().map(r => ({ component: r.component, providerDid: r.product.providerDid, assetId: r.product.assetId, quantity: r.quantity }));
         try {
             const created = await firstValueFrom(this.battery.createPassport(this.dataspaceId, spec, inputs, true));
