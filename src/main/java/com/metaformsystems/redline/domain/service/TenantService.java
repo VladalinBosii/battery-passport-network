@@ -163,7 +163,8 @@ public class TenantService {
 
         // Call CFM to trigger credential issuance for the new dataspace
         var tenant = participant.getTenant();
-        tenantManagerClient.joinDataspace(tenant.getCorrelationId(), participant.getCorrelationId(), cfmDataspaceProfileId, info.getRoles());
+        tenantManagerClient.joinDataspace(tenant.getCorrelationId(), participant.getCorrelationId(), cfmDataspaceProfileId,
+                info.getRoles() == null ? null : credentialRoles(info.getRoles()));
 
         return toParticipantResource(participant);
     }
@@ -236,6 +237,21 @@ public class TenantService {
      * role-bound credentials (for example legitimate interest) only for these roles. Without explicit roles a
      * participant is registered as "member".
      */
+    /**
+     * Roles used to select credentials. A manufacturer (the economic operator that places the battery on the market and
+     * publishes its passport) also holds the legitimate-interest credential: it is entitled to the restricted passport
+     * data, and in DCP the provider of a restricted asset has to present the same credentials as the consumer when it
+     * sends the contract agreement.
+     */
+    static List<String> credentialRoles(List<String> roles) {
+        if (roles.contains("manufacturer") && !roles.contains("legitimate-interest")) {
+            var extended = new java.util.ArrayList<>(roles);
+            extended.add("legitimate-interest");
+            return List.copyOf(extended);
+        }
+        return roles;
+    }
+
     private Map<String, List<String>> resolveParticipantRoles(com.metaformsystems.redline.domain.entity.Participant participant) {
         var roles = new java.util.HashMap<String, List<String>>();
         for (var info : participant.getDataspaceInfos()) {
@@ -245,7 +261,7 @@ public class TenantService {
                 continue;
             }
             var infoRoles = info.getRoles() == null || info.getRoles().isEmpty() ? List.of("member") : List.copyOf(info.getRoles());
-            roles.put(profileId, infoRoles);
+            roles.put(profileId, credentialRoles(infoRoles));
         }
         return roles;
     }
