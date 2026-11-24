@@ -63,6 +63,11 @@ export const routes: Routes = [
         canActivate: [AuthGuard]
     },
     {
+        // public register of all battery passports with their QR codes: no login
+        path: 'passports',
+        loadComponent: () => import('./features/battery/public-register.component').then(m => m.PublicRegisterComponent)
+    },
+    {
         // public passport page behind the QR code: no login
         path: 'p/:id',
         loadComponent: () => import('./features/battery/public-passport.component').then(m => m.PublicPassportComponent)

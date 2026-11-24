@@ -31,9 +31,17 @@ export class BatteryService {
     }
 
     /** Public passport page data: no login, served by the data plane (QR code target). */
+    private get publicBase(): string {
+        return this.configService.config?.publicPassportUrl || 'http://dp.localhost/passport/api/passport/passports';
+    }
+
     publicPassportUrl(resourceId: string): string {
-        const base = this.configService.config?.publicPassportUrl || 'http://dp.localhost/passport/api/passport/passports';
-        return `${base}/${encodeURIComponent(resourceId)}/public`;
+        return `${this.publicBase}/${encodeURIComponent(resourceId)}/public`;
+    }
+
+    /** Public register of all battery passports (identification only), served by the data plane without login. */
+    getPublicRegister(): Observable<Record<string, any>[]> {
+        return this.publicHttp.get<Record<string, any>[]>(this.publicBase).pipe(catchError(this.handleError));
     }
 
     /** Link printed in the QR code: the portal's public passport page. */
