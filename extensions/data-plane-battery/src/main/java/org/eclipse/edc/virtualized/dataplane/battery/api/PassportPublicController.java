@@ -24,6 +24,8 @@ import org.eclipse.edc.transaction.spi.TransactionContext;
 import org.eclipse.edc.virtualized.dataplane.battery.model.ResourceKind;
 import org.eclipse.edc.virtualized.dataplane.battery.store.BatteryDataStore;
 
+import java.util.Comparator;
+import java.util.List;
 import java.util.Map;
 
 import static jakarta.ws.rs.core.Response.Status.NOT_FOUND;
@@ -42,6 +44,18 @@ public class PassportPublicController {
     public PassportPublicController(BatteryDataStore store, TransactionContext transactionContext) {
         this.store = store;
         this.transactionContext = transactionContext;
+    }
+
+    /**
+     * Public register of all battery passports on this data plane: the identifying part of Annex XIII point 1 that is
+     * printed on the battery anyway (QR code). Restricted parts are never included.
+     */
+    @GET
+    public List<Map<String, Object>> publicRegister() {
+        return transactionContext.execute(() -> store.list(null, ResourceKind.PASSPORT).stream()
+                .map(ResourceViews::publicSummary)
+                .sorted(Comparator.comparing((Map<String, Object> m) -> String.valueOf(m.getOrDefault("batteryId", ""))))
+                .toList());
     }
 
     @GET

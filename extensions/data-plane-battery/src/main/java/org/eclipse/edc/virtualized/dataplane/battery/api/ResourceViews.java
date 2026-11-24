@@ -72,6 +72,27 @@ final class ResourceViews {
         return view;
     }
 
+    /**
+     * One line of the public passport register: identification only, taken from the public section.
+     */
+    static Map<String, Object> publicSummary(DataResource resource) {
+        var pub = resource.publicView();
+        var summary = new LinkedHashMap<String, Object>();
+        summary.put("id", resource.id());
+        summary.put("updatedAt", resource.updatedAt());
+        for (var key : List.of("batteryId", "batteryModel", "category", "status")) {
+            summary.put(key, pub.get(key));
+        }
+        if (pub.get("identification") instanceof Map<?, ?> identification) {
+            summary.put("manufacturer", identification.get("manufacturer"));
+            summary.put("manufacturingPlace", identification.get("manufacturingPlace"));
+        }
+        if (pub.get("technical") instanceof Map<?, ?> technical) {
+            summary.put("chemistry", technical.get("chemistry"));
+        }
+        return summary;
+    }
+
     static Map<String, Object> toMap(SohReading reading) {
         if (reading == null) {
             return null;
