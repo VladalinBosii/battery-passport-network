@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { BatteryService } from '../../core/services/battery.service';
 import { PassportViewComponent } from './components/passport-view.component';
@@ -10,11 +10,12 @@ import { QrCodeComponent } from './components/qr-code.component';
 @Component({
     selector: 'app-public-passport',
     standalone: true,
-    imports: [CommonModule, DatePipe, PassportViewComponent, QrCodeComponent],
+    imports: [CommonModule, DatePipe, RouterLink, PassportViewComponent, QrCodeComponent],
     changeDetection: ChangeDetectionStrategy.OnPush,
     host: { class: 'bpn block min-h-screen bg-gray-50 dark:bg-gray-900' },
     template: `
     <div class="max-w-5xl mx-auto p-4 md:p-8 bpn-stack">
+      <a routerLink="/passports" class="text-sm text-primary-700 dark:text-primary-300 hover:underline">← All battery passports</a>
       <header class="flex items-center justify-between gap-4">
         <div class="flex items-center gap-3">
           <svg viewBox="0 0 100 100" class="w-9 h-9" aria-hidden="true">
