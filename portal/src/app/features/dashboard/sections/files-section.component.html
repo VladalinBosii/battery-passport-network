@@ -1,0 +1,275 @@
+<div class="bg-white dark:bg-gray-800 shadow overflow-hidden sm:rounded-lg">
+    <div class="px-4 py-5 sm:px-6 border-b border-gray-200 dark:border-gray-700">
+        <div class="flex items-center justify-between">
+            <div>
+                <h3 class="text-lg leading-6 font-medium text-gray-900 dark:text-white">
+                    Data
+                </h3>
+                <p class="mt-1 max-w-2xl text-sm text-gray-500 dark:text-gray-400">
+                    View and manage your data
+                </p>
+            </div>
+            <button
+                    (click)="showExploreSelection = true"
+                    class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
+                <svg class="-ml-1 mr-2 h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                </svg>
+                Share Data
+            </button>
+        </div>
+    </div>
+
+    <div class="px-4 py-4 border-b border-gray-200 dark:border-gray-700">
+        <form [formGroup]="filterForm" class="flex space-x-4">
+            <input
+                    formControlName="searchQuery"
+                    type="text"
+                    placeholder="Search data..."
+                    class="flex-1 rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm">
+            <select
+                    formControlName="selectedUseCase"
+                    class="rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm">
+                <option value="">All Use Cases</option>
+                @for (uc of useCases; track uc.id) {
+                    <option [value]="uc.id">{{ uc.label }}</option>
+                }
+            </select>
+            <select
+                    formControlName="selectedOrigin"
+                    class="rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm">
+                <option value="">All Origins</option>
+                <option value="owned">Owned</option>
+                <option value="remote">Remote</option>
+            </select>
+        </form>
+    </div>
+
+    @if (loading) {
+        <div class="p-6 flex items-center justify-center">
+            <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600"></div>
+        </div>
+    } @else {
+        @if (files.length > 0) {
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+                    <thead class="bg-gray-50 dark:bg-gray-700">
+                    <tr>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">Name</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">Use Case</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">Origin</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">Dataspace</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">Shared</th>
+                        <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-300 uppercase tracking-wider">Actions</th>
+                    </tr>
+                    </thead>
+                    <tbody class="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
+                        @for (file of files; track file.id) {
+                            <tr class="hover:bg-gray-50 dark:hover:bg-gray-700">
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <div class="text-sm font-medium text-gray-900 dark:text-white">{{ file.name }}</div>
+                                    @if (file.description) {
+                                        <div class="text-sm text-gray-500 dark:text-gray-400">{{ file.description }}</div>
+                                    }
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <span class="text-sm text-gray-900 dark:text-white">{{ file.useCaseLabel || file.useCase || 'N/A' }}</span>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                  <span [class]="file.origin === 'owned' ? 'px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-primary-100 text-primary-800 dark:bg-primary-900 dark:text-primary-200' : 'px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200'">
+                    {{ file.origin }}
+                  </span>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
+                                    {{ file.dataspace || 'N/A' }}
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
+                                    {{ file.uploadedAt ? (file.uploadedAt | date: DATE_FORMATS.dateWithTime) : 'N/A' }}
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                                    <button
+                                            (click)="viewFileDetails(file.id)"
+                                            class="text-primary-600 hover:text-primary-900 dark:text-primary-400 dark:hover:text-primary-300">
+                                        View Details
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        } @else {
+            <div class="text-center py-12">
+                <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                </svg>
+                <h3 class="mt-2 text-sm font-medium text-gray-900 dark:text-white">No data</h3>
+                <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                    Start by sharing your first data asset.
+                </p>
+                <div class="mt-6">
+                    <button
+                            (click)="showExploreSelection = true"
+                            class="inline-flex items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
+                        <svg class="-ml-1 mr-2 h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                        </svg>
+                        Share Data
+                    </button>
+                </div>
+            </div>
+        }
+    }
+
+    @if (showExploreSelection) {
+        <div class="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50" (click)="closeExploreSelection()">
+            <div class="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white dark:bg-gray-800" (click)="$event.stopPropagation()">
+                <h3 class="text-lg font-medium text-gray-900 dark:text-white mb-4">Select Action</h3>
+                <div class="space-y-3">
+                    <button
+                            (click)="openUploadDialog()"
+                            class="w-full text-left px-4 py-3 border border-gray-200 dark:border-gray-700 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 flex items-center space-x-3">
+                        <svg class="w-5 h-5 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+                        </svg>
+                        <div>
+                            <p class="text-sm font-medium text-gray-900 dark:text-white">Share Data</p>
+                            <p class="text-xs text-gray-500 dark:text-gray-400">Share one or more data assets</p>
+                        </div>
+                    </button>
+                    <button
+                            (click)="openSearchDialog()"
+                            class="w-full text-left px-4 py-3 border border-gray-200 dark:border-gray-700 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 flex items-center space-x-3">
+                        <svg class="w-5 h-5 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                        </svg>
+                        <div>
+                            <p class="text-sm font-medium text-gray-900 dark:text-white">Discover Data</p>
+                            <p class="text-xs text-gray-500 dark:text-gray-400">Search the ecosystem</p>
+                        </div>
+                    </button>
+                </div>
+                <div class="mt-6 flex justify-end">
+                    <button
+                            (click)="closeExploreSelection()"
+                            class="px-4 py-2 bg-gray-300 dark:bg-gray-600 text-gray-700 dark:text-gray-200 rounded-md hover:bg-gray-400 dark:hover:bg-gray-500">
+                        Close
+                    </button>
+                </div>
+            </div>
+        </div>
+    }
+
+    @if (showUploadDialog) {
+        <div class="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50" (click)="closeUploadDialog()">
+            <div class="relative top-10 mx-auto p-5 border w-full max-w-2xl shadow-lg rounded-md bg-white dark:bg-gray-800" (click)="$event.stopPropagation()">
+                <h3 class="text-lg font-medium text-gray-900 dark:text-white mb-4">Share Data</h3>
+
+                @if (uploadStep === 1) {
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Select Data(s)</label>
+                            <input
+                                    type="file"
+                                    multiple
+                                    (change)="onFileSelected($event)"
+                                    class="block w-full text-sm text-gray-500 dark:text-gray-400 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-primary-50 file:text-primary-700 hover:file:bg-primary-100">
+                        </div>
+                        @if (selectedFiles.length > 0) {
+                            <div class="mt-4">
+                                <p class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Selected Files:</p>
+                                <ul class="list-disc list-inside space-y-1">
+                                    @for (file of selectedFiles; track file.name) {
+                                        <li class="text-sm text-gray-600 dark:text-gray-400">{{ file.name }}</li>
+                                    }
+                                </ul>
+                            </div>
+                        }
+                    </div>
+                }
+
+                @if (uploadStep === 2) {
+                    <div class="space-y-4" [formGroup]="uploadForm">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Use Case</label>
+                            <select
+                                    formControlName="useCase"
+                                    class="block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm">
+                                <option value="">Select use case</option>
+                                @for (uc of useCases; track uc.id) {
+                                    <option [value]="uc.id">{{ uc.label }}</option>
+                                }
+                            </select>
+                        </div>
+                        @if (selectedFiles.length > 0) {
+                            <div>
+                                <p class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Selected Files:</p>
+                                <ul class="list-disc list-inside space-y-1">
+                                    @for (file of selectedFiles; track file.name) {
+                                        <li class="text-sm text-gray-600 dark:text-gray-400">{{ file.name }}</li>
+                                    }
+                                </ul>
+                            </div>
+                        }
+                    </div>
+                }
+
+                @if (uploadStep === 3) {
+                    <div class="space-y-4" [formGroup]="uploadForm">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Partner (Optional)</label>
+                            <select
+                                    formControlName="partnerId"
+                                    class="block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm">
+                                <option value="">Select partner</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Summary</label>
+                            <div class="bg-gray-50 dark:bg-gray-700 p-4 rounded-md">
+                                <p class="text-sm text-gray-600 dark:text-gray-400">Files: {{ selectedFiles.length }}</p>
+                                <p class="text-sm text-gray-600 dark:text-gray-400">Use Case: {{ getUseCaseLabel(uploadForm.get('useCase')?.value) }}</p>
+                            </div>
+                        </div>
+                    </div>
+                }
+
+                <div class="flex justify-between mt-6">
+                    <button
+                            *ngIf="uploadStep > 1"
+                            (click)="previousStep()"
+                            class="px-4 py-2 bg-gray-300 dark:bg-gray-600 text-gray-700 dark:text-gray-200 rounded-md hover:bg-gray-400 dark:hover:bg-gray-500">
+                        Previous
+                    </button>
+                    <div class="ml-auto flex space-x-3">
+                        <button
+                                (click)="closeUploadDialog()"
+                                class="px-4 py-2 bg-gray-300 dark:bg-gray-600 text-gray-700 dark:text-gray-200 rounded-md hover:bg-gray-400 dark:hover:bg-gray-500">
+                            Cancel
+                        </button>
+                        @if (uploadStep < 3) {
+                            <button
+                                    (click)="nextStep()"
+                                    [disabled]="!canProceed()"
+                                    class="px-4 py-2 bg-primary-600 text-white rounded-md hover:bg-primary-700 disabled:opacity-50">
+                                Continue
+                            </button>
+                        }
+                        @if (uploadStep === 3) {
+                            <button
+                                    (click)="uploadFiles()"
+                                    [disabled]="uploading"
+                                    class="px-4 py-2 bg-primary-600 text-white rounded-md hover:bg-primary-700 disabled:opacity-50">
+                                @if (!uploading) {
+                                    Upload
+                                } @else {
+                                    Sharing...
+                                }
+                            </button>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>

@@ -1,0 +1,285 @@
+<div class="p-6">
+    <div class="bg-white dark:bg-gray-800 shadow-xl rounded-lg overflow-hidden">
+        <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
+            <div class="flex justify-between items-center">
+                <h2 class="text-xl font-semibold text-gray-900 dark:text-white">Share Data</h2>
+                <button (click)="closeUpload()" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Step indicator -->
+        <div class="px-6 py-6 border-b border-gray-200 dark:border-gray-700">
+            <div class="flex items-center justify-between">
+                @for (step of uploadSteps; track step.number) {
+                    <div class="flex items-center flex-1 last:!flex-none">
+                        <div class="flex flex-col items-center">
+                            <button
+                                    type="button"
+                                    (click)="goToStep(step.number)"
+                                    [disabled]="!canNavigateToStep(step.number)"
+                                    class="w-10 h-10 rounded-full flex items-center justify-center text-sm font-semibold transition-all duration-300
+                  {{ uploadStep > step.number ? 'bg-green-500 text-white cursor-pointer hover:bg-green-600' :
+                     uploadStep === step.number ? 'bg-primary-600 text-white ring-4 ring-primary-200 cursor-default' :
+                     canNavigateToStep(step.number) ? 'bg-gray-200 text-gray-600 dark:bg-gray-700 dark:text-gray-400 cursor-pointer hover:bg-gray-300 dark:hover:bg-gray-600' :
+                     'bg-gray-200 text-gray-400 dark:bg-gray-800 dark:text-gray-600 cursor-not-allowed opacity-50' }}
+                  disabled:opacity-50 disabled:cursor-not-allowed">
+                                @if (uploadStep > step.number) {
+                                    <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 20 20">
+                                        <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
+                                    </svg>
+                                } @else {
+                                    {{ step.number }}
+                                }
+                            </button>
+                            <span class="mt-2 text-xs font-medium text-center {{ uploadStep === step.number ? 'text-primary-600 dark:text-primary-400' : 'text-gray-600 dark:text-gray-400' }}">
+                {{ step.label }}
+              </span>
+                        </div>
+                        @if (step.number < uploadSteps.length) {
+                            <div class="flex-1 h-1 mx-4 rounded-full transition-colors duration-300 {{ uploadStep > step.number ? 'bg-green-500' : 'bg-gray-200 dark:bg-gray-700' }}"></div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div class="px-6 py-6">
+
+            <!-- Step 1: Endpoint Details -->
+            @if (uploadStep === 1) {
+                <div class="space-y-5">
+                    <!-- Use-case info banner -->
+                    <div class="rounded-lg border border-primary-200 bg-primary-50 dark:bg-primary-900/20 dark:border-primary-800 px-4 py-3 flex items-start space-x-3">
+                        <svg class="w-5 h-5 text-primary-600 dark:text-primary-400 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                        <p class="text-xs text-primary-700 dark:text-primary-300">
+                            Register a live data endpoint. Partners with access will be able to query this URL in real time — no static file upload required.
+                        </p>
+                    </div>
+
+                    <!-- Endpoint Name -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                            Endpoint Name <span class="text-red-500">*</span>
+                        </label>
+                        <input
+                            type="text"
+                            [formControl]="endpointNameControl"
+                            placeholder="e.g. Live Sensor Data Feed"
+                            class="w-full px-3 py-2.5 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-400 focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none transition">
+                        @if (endpointNameControl.invalid && endpointNameControl.touched) {
+                            <p class="mt-1 text-xs text-red-500">Name is required.</p>
+                        }
+                    </div>
+
+                    <!-- Endpoint URL -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                            Endpoint URL <span class="text-red-500">*</span>
+                        </label>
+                        <input
+                            type="url"
+                            [formControl]="endpointUrlControl"
+                            placeholder="http://dp.localhost/app/public/api/qc/qcresults"
+                            class="w-full px-3 py-2.5 text-sm font-mono border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-400 focus:ring-2 focus:ring-primary-500 focus:border-primary-500 outline-none transition">
+                        @if (endpointUrlControl.invalid && endpointUrlControl.touched) {
+                            <p class="mt-1 text-xs text-red-500">A valid URL is required.</p>
+                        }
+                        <p class="mt-1.5 text-xs text-gray-400">
+                            The URL of the live data source (e.g. your LIMS API). This will be registered as an EDC asset.
+                        </p>
+                    </div>
+
+                    <!-- Preview -->
+                    @if (endpointUrlControl.value && endpointNameControl.value) {
+                        <div class="rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 p-4">
+                            <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Preview</p>
+                            <div class="flex items-center space-x-2">
+                                <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-primary-100 text-primary-700">LIVE</span>
+                                <span class="text-sm font-medium text-gray-900 dark:text-white">{{ endpointNameControl.value }}</span>
+                            </div>
+                            <p class="mt-1 text-xs font-mono text-gray-500 break-all">{{ endpointUrlControl.value }}</p>
+                        </div>
+                    }
+                </div>
+            }
+
+            <!-- Step 2: Select Dataspace -->
+            @if (uploadStep === 2) {
+                <div class="space-y-4" [formGroup]="uploadForm">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                            Dataspace <span class="text-red-500">*</span>
+                        </label>
+
+                        @if (dataspaces.length === 0) {
+                            <div class="rounded-md border border-yellow-200 bg-yellow-50 px-4 py-3 text-sm text-yellow-800 dark:border-yellow-800 dark:bg-yellow-950 dark:text-yellow-200">
+                                You are not a member of any dataspace yet.
+                            </div>
+                        } @else {
+                            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                @for (ds of dataspaces; track ds.id) {
+                                    <button
+                                            type="button"
+                                            (click)="uploadForm.patchValue({ dataspaceId: ds.id.toString() })"
+                                            class="relative flex items-center gap-3 rounded-lg border-2 p-4 text-left transition-colors duration-200
+                      {{ uploadForm.get('dataspaceId')?.value === ds.id.toString()
+                          ? 'border-primary-600 bg-primary-50 dark:bg-primary-900/20'
+                          : 'border-gray-200 dark:border-gray-700 hover:border-primary-300 dark:hover:border-primary-700 hover:bg-gray-50 dark:hover:bg-gray-800' }}">
+                                        <!-- Dataspace icon -->
+                                        <div class="flex-shrink-0 h-10 w-10 rounded-full flex items-center justify-center
+                      {{ uploadForm.get('dataspaceId')?.value === ds.id.toString()
+                          ? 'bg-primary-100 dark:bg-primary-800'
+                          : 'bg-gray-100 dark:bg-gray-700' }}">
+                                            <svg class="w-5 h-5 {{ uploadForm.get('dataspaceId')?.value === ds.id.toString() ? 'text-primary-600 dark:text-primary-300' : 'text-gray-500 dark:text-gray-400' }}"
+                                                 fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                      d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9"></path>
+                                            </svg>
+                                        </div>
+                                        <div class="min-w-0 flex-1">
+                                            <p class="text-sm font-semibold {{ uploadForm.get('dataspaceId')?.value === ds.id.toString() ? 'text-primary-700 dark:text-primary-300' : 'text-gray-900 dark:text-white' }}">
+                                                {{ ds.name }}
+                                            </p>
+                                        </div>
+                                        <!-- Selected checkmark -->
+                                        @if (uploadForm.get('dataspaceId')?.value === ds.id.toString()) {
+                                            <div class="flex-shrink-0">
+                                                <svg class="w-5 h-5 text-primary-600 dark:text-primary-400" fill="currentColor" viewBox="0 0 20 20">
+                                                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
+                                                </svg>
+                                            </div>
+                                        }
+                                    </button>
+                                }
+                            </div>
+                        }
+
+                        <!-- Hidden input to hold the value for the reactive form -->
+                        <input type="hidden" formControlName="dataspaceId">
+                    </div>
+
+                    <!-- Data reminder -->
+                </div>
+            }
+
+            <!-- Step 3: Manage Access (partners scoped to selected dataspace) -->
+            @if (uploadStep === 3) {
+                <div class="space-y-4" [formGroup]="uploadForm">
+                    <!-- Context: which dataspace was selected -->
+                    @if (getSelectedDataspace(); as ds) {
+                        <div class="flex items-center gap-2 rounded-md border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 px-4 py-3 text-sm text-gray-600 dark:text-gray-400">
+                            <svg class="w-4 h-4 text-primary-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                      d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9"></path>
+                            </svg>
+                            Uploading into <span class="font-semibold text-gray-900 dark:text-white ml-1">{{ ds.name }}</span>
+                        </div>
+                    }
+
+                    @if (!uploadForm.get('partnerId')?.value) {
+                        <div class="rounded-md border border-blue-200 bg-primary-50 px-4 py-3 text-sm text-blue-700 dark:border-blue-800 dark:bg-blue-950 dark:text-blue-200">
+                            If you don't select a partner, this file will be available to all members of <strong>{{ getSelectedDataspace()?.name }}</strong>.
+                        </div>
+                    }
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Restrict Access to Partner (Optional)</label>
+
+                        @if (loadingPartners) {
+                            <div class="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400 py-3">
+                                <div class="animate-spin rounded-full h-4 w-4 border-b-2 border-primary-600"></div>
+                                Loading partners...
+                            </div>
+                        } @else {
+                            <select
+                                    formControlName="partnerId"
+                                    class="block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white shadow-sm focus:border-primary-500 focus:ring-primary-500 sm:text-sm">
+                                <option [value]="''">No restriction — visible to all ecosystem members</option>
+                                @for (partner of partners; track partner.identifier) {
+                                    <option [value]="partner.identifier">{{ partner.nickname }}</option>
+                                }
+                            </select>
+                            @if (partners.length === 0) {
+                                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">No partners found in this dataspace.</p>
+                            }
+                        }
+                    </div>
+                </div>
+            }
+
+            <!-- Step 4: Summary & Upload -->
+            @if (uploadStep === 4) {
+                <div class="space-y-4">
+                    <div class="border border-gray-200 dark:border-gray-700 rounded-lg p-4 bg-gray-50 dark:bg-gray-900">
+                        <h4 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">Sharing Summary:</h4>
+                        @if (previewData) {
+                            <div class="bg-white dark:bg-gray-800 p-4 rounded border border-gray-200 dark:border-gray-700 space-y-3 text-sm">
+                                <div class="flex items-center space-x-2">
+                                    <span class="inline-flex px-2 py-0.5 rounded text-xs font-bold bg-primary-100 text-primary-700">LIVE</span>
+                                    <span class="font-medium text-gray-900 dark:text-white">{{ previewData.name }}</span>
+                                </div>
+                                <div>
+                                    <span class="font-medium text-gray-700 dark:text-gray-300">Endpoint URL:</span>
+                                    <p class="mt-0.5 text-xs font-mono text-gray-500 break-all">{{ previewData.url }}</p>
+                                </div>
+                                @if (previewData.dataspace) {
+                                    <div><span class="font-medium text-gray-700 dark:text-gray-300">Dataspace:</span>
+                                    <span class="ml-2 text-gray-600 dark:text-gray-400">{{ previewData.dataspace }}</span></div>
+                                }
+                                @if (previewData.partner) {
+                                    <div><span class="font-medium text-gray-700 dark:text-gray-300">Restricted to:</span>
+                                    <span class="ml-2 text-gray-600 dark:text-gray-400">{{ previewData.partner }}</span></div>
+                                } @else {
+                                    <div><span class="font-medium text-gray-700 dark:text-gray-300">Access:</span>
+                                    <span class="ml-2 text-gray-600 dark:text-gray-400">All ecosystem members</span></div>
+                                }
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+
+            <!-- Navigation buttons -->
+            <div class="flex justify-between mt-6">
+                <div>
+                    @if (uploadStep > 1) {
+                        <button
+                                (click)="previousStep()"
+                                class="px-4 py-2 bg-gray-300 dark:bg-gray-600 text-gray-700 dark:text-gray-200 rounded-md hover:bg-gray-400 dark:hover:bg-gray-500 transition-colors">
+                            Previous
+                        </button>
+                    }
+                </div>
+                <div class="ml-auto flex space-x-3">
+                    <button
+                            (click)="closeUpload()"
+                            class="px-4 py-2 bg-gray-300 dark:bg-gray-600 text-gray-700 dark:text-gray-200 rounded-md hover:bg-gray-400 dark:hover:bg-gray-500 transition-colors">
+                        @if (uploadStep === 4) { Close } @else { Cancel }
+                    </button>
+                    @if (uploadStep < 4) {
+                        <button
+                                (click)="nextStep()"
+                                [disabled]="!canProceed()"
+                                class="px-4 py-2 bg-primary-600 text-white rounded-md hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors">
+                            Continue
+                        </button>
+                    }
+                    @if (uploadStep === 4) {
+                        <button
+                                (click)="registerEndpoint()"
+                                [disabled]="uploading"
+                                class="px-4 py-2 bg-primary-600 text-white rounded-md hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors">
+                            @if (!uploading) { Share } @else { Sharing... }
+                        </button>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

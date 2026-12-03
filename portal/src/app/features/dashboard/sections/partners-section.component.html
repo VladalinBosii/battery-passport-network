@@ -1,0 +1,89 @@
+<div class="bg-white dark:bg-gray-800 shadow overflow-hidden sm:rounded-lg">
+    <div class="px-4 py-5 sm:px-6 border-b border-gray-200 dark:border-gray-700">
+        <div class="flex items-center justify-between">
+            <div>
+                <h3 class="text-lg leading-6 font-medium text-gray-900 dark:text-white">
+                    Partners
+                </h3>
+                <p class="mt-1 max-w-2xl text-sm text-gray-500 dark:text-gray-400">
+                    View partners by dataspace
+                </p>
+            </div>
+            <div class="w-64">
+                <select [value]="selectedDataspaceId || ''" (change)="onDataspaceChange($event)"
+                        class="block w-full rounded-md border-gray-300 dark:border-gray-600 shadow-sm focus:border-primary-500 focus:ring-primary-500 dark:bg-gray-700 dark:text-white sm:text-sm">
+                    <option value="">Select a dataspace</option>
+                    @for (dataspace of dataspaces; track dataspace.id) {
+                        <option [value]="dataspace.id.toString()">{{ dataspace.name }}</option>
+                    }
+                </select>
+            </div>
+        </div>
+    </div>
+
+    @if (loading) {
+        <div class="p-6 flex items-center justify-center">
+            <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600"></div>
+        </div>
+    } @else {
+        @if (partners.length > 0) {
+            <div class="p-6">
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    @for (partner of partners; track partner.identifier) {
+                        <div class="group relative bg-white dark:bg-gray-700 rounded-lg border-2 border-gray-200 dark:border-gray-600 p-5 hover:border-primary-500 dark:hover:border-primary-400 hover:shadow-lg transition-all">
+                            <div class="flex items-start justify-between">
+                                <div class="flex items-center flex-1">
+                                    <div class="flex-shrink-0">
+                                        <div class="h-12 w-12 rounded-lg bg-primary-100 dark:bg-primary-900 flex items-center justify-center group-hover:bg-primary-200 dark:group-hover:bg-primary-800 transition-colors">
+                      <span class="text-lg font-bold text-primary-600 dark:text-primary-200">
+                        {{ partner.nickname.charAt(0).toUpperCase() }}
+                      </span>
+                                        </div>
+                                    </div>
+                                    <div class="ml-4 flex-1 min-w-0">
+                                        <h4 class="text-base font-semibold text-gray-900 dark:text-white group-hover:text-primary-600 dark:group-hover:text-primary-400 truncate">
+                                            {{ partner.nickname }}
+                                        </h4>
+                                        <p class="text-xs text-gray-500 dark:text-gray-400 mt-1 font-mono truncate">
+                                            {{ partner.identifier }}
+                                        </p>
+                                        @if (partner.properties) {
+                                            <div class="mt-2 space-y-1">
+                                                @if (partner.properties.industry) {
+                                                    <p class="text-xs text-gray-500 dark:text-gray-400">
+                                                        Industry: {{ partner.properties.industry }}
+                                                    </p>
+                                                }
+                                                @if (partner.properties.region) {
+                                                    <p class="text-xs text-gray-500 dark:text-gray-400">
+                                                        Region: {{ partner.properties.region }}
+                                                    </p>
+                                                }
+                                                @if (partner.properties.status) {
+                                                    <p class="text-xs text-gray-500 dark:text-gray-400">
+                                                        Status: {{ partner.properties.status }}
+                                                    </p>
+                                                }
+                                            </div>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        } @else {
+            <div class="text-center py-12">
+                <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path>
+                </svg>
+                <h3 class="mt-2 text-sm font-medium text-gray-900 dark:text-white">No partners</h3>
+                <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                    Select a dataspace to view partners.
+                </p>
+            </div>
+        }
+    }
+
+</div>

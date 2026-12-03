@@ -1,0 +1,313 @@
+<div class="min-h-screen bg-gradient-to-br from-primary-50 to-blue-50">
+  <header class="bg-white shadow-sm border-b border-gray-100">
+    <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex justify-between items-center py-5">
+        <!-- Logo + name -->
+        <div class="flex items-center space-x-3" (click)="logout()">
+          <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" class="h-10 w-10 flex-shrink-0">
+  <rect width="100" height="100" rx="22" fill="var(--primary, #047857)"/>
+<rect x="22" y="30" width="50" height="40" rx="7" fill="none" stroke="white" stroke-width="6"/>
+<rect x="74" y="42" width="6" height="16" rx="2" fill="white"/>
+<path d="M50 36 L38 52 H48 L44 64 L58 47 H48 Z" fill="white"/>
+</svg>
+          <div class="flex flex-col leading-tight">
+            <span class="text-lg font-bold text-primary-800">Battery Passport Network</span>
+            <span class="text-xs text-gray-400 tracking-wide">Standardized data sharing, simplified</span>
+          </div>
+        </div>
+
+        <nav class="hidden md:flex space-x-8 pointer-events-none">
+          <span class="text-gray-400 select-none">Platform</span>
+          <span class="text-gray-400 select-none">How It Works</span>
+          <span class="text-gray-400 select-none">Contact</span>
+          <a routerLink="/passports" class="pointer-events-auto text-primary-700 hover:text-primary-900 font-medium">Battery passports</a>
+        </nav>
+
+        <div class="flex items-center space-x-4">
+          <button *ngIf="!(isAuthenticated$ | async)"
+                  (click)="navigateToSignUp()"
+                  class="btn-primary">
+            Register
+          </button>
+          <button *ngIf="!(isAuthenticated$ | async)"
+                  (click)="login()"
+                  class="btn-outline">
+            Login
+          </button>
+
+          <div *ngIf="(isAuthenticated$ | async) && (showUserDashboard$ | async)"
+               class="flex items-center space-x-4">
+            <span class="text-sm text-gray-600">Welcome</span>
+            <button (click)="goToDashboard()" class="btn-primary">
+              My Dashboard
+            </button>
+            <button (click)="logout()" class="text-primary-700 hover:text-primary-900 transition-colors text-sm font-medium">
+              Logout
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero -->
+  <section class="py-24">
+    <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="text-center max-w-4xl mx-auto">
+        <!-- Logo hero -->
+        <div class="flex justify-center mb-8">
+          <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" class="h-20 w-20">
+  <rect width="100" height="100" rx="22" fill="var(--primary, #047857)"/>
+<rect x="22" y="30" width="50" height="40" rx="7" fill="none" stroke="white" stroke-width="6"/>
+<rect x="74" y="42" width="6" height="16" rx="2" fill="white"/>
+<path d="M50 36 L38 52 H48 L44 64 L58 47 H48 Z" fill="white"/>
+</svg>
+        </div>
+        <h1 class="text-5xl md:text-6xl font-bold text-gray-900 mb-4">
+          The <span class="text-primary-700">Battery Passport</span> Network
+        </h1>
+        <p class="text-base font-medium text-primary-600 mb-8 tracking-widest uppercase">
+          Regulation (EU) 2023/1542 · Battery passport from 18 February 2027
+        </p>
+        <p class="text-xl text-gray-600 mb-10 leading-relaxed max-w-3xl mx-auto">
+          Steel mills, component makers, battery manufacturers and repurposers
+          share carbon footprint, recycled content, substances and live state of
+          health — each company keeps its data, and every battery passport stays
+          complete and up to date automatically.
+        </p>
+        <div class="flex flex-col sm:flex-row gap-4 justify-center">
+          <button (click)="navigateToSignUp()" class="btn-primary text-lg px-8 py-4">
+            Join the Ecosystem
+          </button>
+          <a routerLink="/passports" class="btn-outline text-lg px-8 py-4">
+            Browse public passports
+          </a>
+          <button (click)="scrollToFeatures()" class="btn-outline text-lg px-8 py-4">
+            Learn More
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Features -->
+  <section id="features" class="py-20 bg-white">
+    <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="text-center mb-16">
+        <h2 class="text-4xl font-bold text-gray-900 mb-4">Why Battery Passport Network</h2>
+        <p class="text-xl text-gray-600 max-w-3xl mx-auto">
+          One network for the three things the battery passport needs from the value chain.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+        <div class="card hover:shadow-lg transition-shadow duration-300">
+          <div class="h-12 w-12 bg-primary-100 rounded-lg flex items-center justify-center mb-4">
+            <svg class="h-6 w-6 text-primary-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+            </svg>
+          </div>
+          <h3 class="text-xl font-semibold text-gray-900 mb-3">Access levels built in</h3>
+          <p class="text-gray-600">
+            Public data behind the QR code; detailed composition, dismantling and
+            state of health only for holders of a legitimate-interest credential (Annex XIII).
+          </p>
+        </div>
+
+        <div class="card hover:shadow-lg transition-shadow duration-300">
+          <div class="h-12 w-12 bg-primary-100 rounded-lg flex items-center justify-center mb-4">
+            <svg class="h-6 w-6 text-primary-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </div>
+          <h3 class="text-xl font-semibold text-gray-900 mb-3">Supply chain roll-up</h3>
+          <p class="text-gray-600">
+            Steel and component suppliers publish material declarations once. Carbon
+            footprint and recycled content flow into every passport that uses them.
+          </p>
+        </div>
+
+        <div class="card hover:shadow-lg transition-shadow duration-300">
+          <div class="h-12 w-12 bg-primary-100 rounded-lg flex items-center justify-center mb-4">
+            <svg class="h-6 w-6 text-primary-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+            </svg>
+          </div>
+          <h3 class="text-xl font-semibold text-gray-900 mb-3">Live state of health</h3>
+          <p class="text-gray-600">
+            Readings from the battery management system reach the passport through
+            the operator's systems, and partners read them under contract.
+          </p>
+        </div>
+
+        <div class="card hover:shadow-lg transition-shadow duration-300">
+          <div class="h-12 w-12 bg-primary-100 rounded-lg flex items-center justify-center mb-4">
+            <svg class="h-6 w-6 text-primary-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.367 2.684 3 3 0 00-5.367-2.684z" />
+            </svg>
+          </div>
+          <h3 class="text-xl font-semibold text-gray-900 mb-3">Repurposing across dataspaces</h3>
+          <p class="text-gray-600">
+            Repurposers join the automotive dataspace with one identity, pull the original
+            passports and create the linked passport of the second-life battery (Art. 77(7)).
+          </p>
+        </div>
+
+        <div class="card hover:shadow-lg transition-shadow duration-300">
+          <div class="h-12 w-12 bg-primary-100 rounded-lg flex items-center justify-center mb-4">
+            <svg class="h-6 w-6 text-primary-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+            </svg>
+          </div>
+          <h3 class="text-xl font-semibold text-gray-900 mb-3">For steel suppliers</h3>
+          <p class="text-gray-600">
+            Your customers need your product-level carbon and recycled-content data from 2027.
+            Deliver it automatically instead of spreadsheets, and make low-carbon steel visible.
+          </p>
+        </div>
+
+        <div class="card hover:shadow-lg transition-shadow duration-300">
+          <div class="h-12 w-12 bg-primary-100 rounded-lg flex items-center justify-center mb-4">
+            <svg class="h-6 w-6 text-primary-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 5.636l-3.536 3.536m0 5.656l3.536 3.536M9.172 9.172L5.636 5.636m3.536 9.192L5.636 18.364M12 2.25a9.75 9.75 0 100 19.5 9.75 9.75 0 000-19.5z" />
+            </svg>
+          </div>
+          <h3 class="text-xl font-semibold text-gray-900 mb-3">Open Standards</h3>
+          <p class="text-gray-600">
+            Eclipse Dataspace Components, DSP and DCP, with data models aligned to
+            DIN DKE SPEC 99100 and the Catena-X battery passport.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- How It Works -->
+  <section id="how-it-works" class="py-20 bg-gray-50">
+    <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="text-center mb-16">
+        <h2 class="text-4xl font-bold text-gray-900 mb-4">How It Works</h2>
+        <p class="text-xl text-gray-600 max-w-3xl mx-auto">
+          A simple, guided onboarding process to start exchanging data securely in minutes.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+        <div class="text-center">
+          <div class="mx-auto h-16 w-16 bg-primary-800 rounded-full flex items-center justify-center text-white text-2xl font-bold mb-6">
+            1
+          </div>
+          <h3 class="text-xl font-semibold text-gray-900 mb-4">Register</h3>
+          <p class="text-gray-600">
+            Register your organisation. The process is fully online and takes just a few minutes.
+          </p>
+        </div>
+
+        <div class="text-center">
+          <div class="mx-auto h-16 w-16 bg-primary-600 rounded-full flex items-center justify-center text-white text-2xl font-bold mb-6">
+            2
+          </div>
+          <h3 class="text-xl font-semibold text-gray-900 mb-4">Verify</h3>
+          <p class="text-gray-600">
+            We verify your details and provision your dataspace identity and
+            verifiable credentials automatically.
+          </p>
+        </div>
+
+        <div class="text-center">
+          <div class="mx-auto h-16 w-16 bg-primary-500 rounded-full flex items-center justify-center text-white text-2xl font-bold mb-6">
+            3
+          </div>
+          <h3 class="text-xl font-semibold text-gray-900 mb-4">Connect</h3>
+          <p class="text-gray-600">
+            Access your dashboard to discover, share, and manage data with
+            trusted partners across the ecosystem.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section class="py-20 bg-primary-800">
+    <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="text-center">
+        <h2 class="text-4xl font-bold text-white mb-4">
+          Ready to Join the Battery Passport Network?
+        </h2>
+        <p class="text-xl text-primary-200 mb-8 max-w-2xl mx-auto">
+          Be ready for the battery passport before your customers ask for your data.
+        </p>
+        <button (click)="navigateToSignUp()"
+                class="bg-white hover:bg-primary-50 text-primary-800 font-bold py-4 px-8 rounded-lg text-lg transition-colors duration-200">
+          Get Started
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer id="contact" class="bg-gray-900 text-white py-12">
+    <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
+        <div>
+          <div class="flex items-center space-x-3 mb-4">
+            <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 flex-shrink-0">
+  <rect width="100" height="100" rx="22" fill="var(--primary, #047857)"/>
+<rect x="22" y="30" width="50" height="40" rx="7" fill="none" stroke="white" stroke-width="6"/>
+<rect x="74" y="42" width="6" height="16" rx="2" fill="white"/>
+<path d="M50 36 L38 52 H48 L44 64 L58 47 H48 Z" fill="white"/>
+</svg>
+            <span class="text-lg font-bold">Battery Passport Network</span>
+          </div>
+          <p class="text-gray-400 text-sm">
+            Standardized data sharing, built on open dataspace technology.
+          </p>
+        </div>
+
+        <div>
+          <h4 class="font-semibold mb-4">Platform</h4>
+          <ul class="space-y-2 text-sm text-gray-400">
+            <li><a href="#" class="hover:text-white transition-colors">DataSpace EDC</a></li>
+            <li><a href="#" class="hover:text-white transition-colors">Partner Network</a></li>
+            <li><a href="#" class="hover:text-white transition-colors">Data Catalog</a></li>
+            <li><a href="#" class="hover:text-white transition-colors">Compliance</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4 class="font-semibold mb-4">Resources</h4>
+          <ul class="space-y-2 text-sm text-gray-400">
+            <li><a href="#" class="hover:text-white transition-colors">Documentation</a></li>
+            <li><a href="#" class="hover:text-white transition-colors">API Reference</a></li>
+            <li><a href="#" class="hover:text-white transition-colors">Security Policy</a></li>
+            <li><a href="#" class="hover:text-white transition-colors">Privacy Notice</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4 class="font-semibold mb-4">Contact</h4>
+          <ul class="space-y-2 text-sm text-gray-400">
+            <li class="flex items-center">
+              <svg class="h-4 w-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 4.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+              </svg>
+              support@dataspace.example
+            </li>
+            <li class="flex items-center">
+              <svg class="h-4 w-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+              Operated globally
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="border-t border-gray-800 mt-8 pt-8 text-center text-sm text-gray-400">
+        <p>&copy; 2025 Battery Passport Network. All rights reserved.</p>
+      </div>
+    </div>
+  </footer>
+</div>

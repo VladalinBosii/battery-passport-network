@@ -1,0 +1,226 @@
+<div class="p-6">
+
+    <div class="sm:flex sm:items-center mb-8">
+        <div class="sm:flex-auto">
+            <h1 class="text-2xl font-semibold text-gray-900 dark:text-white">Memberships</h1>
+            <p class="mt-2 text-sm text-gray-700 dark:text-gray-300">
+                View and manage your ecosystem memberships
+            </p>
+        </div>
+        <div class="mt-4 sm:mt-0">
+            <button
+                    type="button"
+                    (click)="openAddMembershipDialog()"
+                    class="inline-flex items-center justify-center rounded-md bg-primary-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-primary-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600">
+                <svg class="-ml-0.5 mr-1.5 h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                </svg>
+                Add Membership
+            </button>
+        </div>
+    </div>
+
+  
+  <form [formGroup]="filterForm" class="mb-6">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between space-y-3 sm:space-y-0 sm:space-x-4">
+      <div class="flex-1 min-w-0">
+        <div class="relative">
+          <input type="text" formControlName="searchTerm"
+                 placeholder="Search memberships..." 
+                 class="block w-full rounded-md border-gray-300 dark:border-gray-600 shadow-sm focus:border-primary-500 focus:ring-primary-500 dark:bg-gray-700 dark:text-white sm:text-sm pl-10">
+          <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+            <svg class="h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div>
+  </form>
+
+  
+  <div class="mb-4 flex items-center justify-between">
+    <div class="text-sm text-gray-500 dark:text-gray-400">
+      Showing {{ filteredMemberships.length }} of {{ memberships.length }} memberships
+      @if (preferences$ | async; as prefs) {
+        <span class="ml-2">
+          (page size: {{ prefs.defaultPageSize }})
+        </span>
+      }
+    </div>
+    @if (preferences$ | async; as prefs) {
+      <div class="text-sm text-gray-500 dark:text-gray-400">
+        @if (prefs.autoRefreshInterval > 0) {
+          <div class="flex items-center space-x-2">
+            <div class="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
+            <span>Auto-refresh: {{ prefs.autoRefreshInterval }}s</span>
+          </div>
+        }
+      </div>
+    }
+  </div>
+
+  
+  <div class="mt-8 flow-root">
+    <div class="-mx-4 -my-2 overflow-x-auto sm:-mx-6 lg:-mx-8">
+      <div class="inline-block min-w-full py-2 align-middle sm:px-6 lg:px-8">
+        <div class="overflow-hidden shadow ring-1 ring-black ring-opacity-5 md:rounded-lg">
+          <table class="min-w-full divide-y divide-gray-300 dark:divide-gray-600">
+            <thead class="bg-gray-50 dark:bg-gray-800">
+              <tr>
+                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                  Dataspace
+                </th>
+                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                  Region
+                </th>
+                <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                  Protocol
+                </th>
+                <th scope="col" class="relative px-6 py-3">
+                  <span class="sr-only">Actions</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody class="bg-white dark:bg-gray-900 divide-y divide-gray-200 dark:divide-gray-700">
+              @if (loading) {
+                <tr>
+                  <td colspan="3" class="px-6 py-12 text-center">
+                    <div class="flex justify-center">
+                      <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600"></div>
+                    </div>
+                  </td>
+                </tr>
+              } @else {
+                @if (filteredMemberships.length > 0) {
+                  @for (membership of getPaginatedMemberships(); track membership.id) {
+                    <tr class="hover:bg-gray-50 dark:hover:bg-gray-800">
+                      <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="flex items-center">
+                          <div class="flex-shrink-0 h-10 w-10">
+                            <div class="h-10 w-10 rounded-full bg-primary-100 dark:bg-primary-900 flex items-center justify-center">
+                              <span class="text-sm font-medium text-primary-600 dark:text-primary-200">
+                                {{ membership.name.charAt(0).toUpperCase() }}
+                              </span>
+                            </div>
+                          </div>
+                          <div class="ml-4">
+                            <div class="text-sm font-medium text-gray-900 dark:text-white">
+                              {{ membership.name }}
+                            </div>
+                            <div class="text-sm text-gray-500 dark:text-gray-400">
+                              {{ membership.properties?.description }}
+                            </div>
+                          </div>
+                        </div>
+                      </td>
+                      <td class="px-6 py-4 whitespace-nowrap">
+                        <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-primary-100 text-primary-800 dark:bg-primary-900 dark:text-primary-200">
+                          {{ membership.properties?.region }}
+                        </span>
+                      </td>
+                      <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
+                        {{ membership.properties?.protocol }}
+                      </td>
+                      <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                        <a [routerLink]="['/memberships', membership.id]" 
+                           class="inline-flex items-center px-3 py-1.5 text-xs font-medium rounded-md bg-gray-50 text-gray-700 hover:bg-gray-100 dark:bg-gray-900/30 dark:text-gray-300 dark:hover:bg-gray-900/50 transition-colors duration-200">
+                          <svg class="w-3 h-3 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                          </svg>
+                          View
+                        </a>
+                      </td>
+                    </tr>
+                  }
+                } @else {
+                  <tr>
+                    <td colspan="3" class="px-6 py-12 text-center">
+                      <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
+                      </svg>
+                      <h3 class="mt-2 text-sm font-medium text-gray-900 dark:text-white">No memberships</h3>
+                      <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                        Get started by creating your first membership.
+                      </p>
+                      <div class="mt-6">
+                        <a routerLink="/registration" 
+                           class="inline-flex items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-primary-600 hover:bg-primary-700">
+                          <svg class="-ml-1 mr-2 h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                          </svg>
+                          New Registration
+                        </a>
+                      </div>
+                    </td>
+                  </tr>
+                }
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  
+  @if (getTotalPages() > 1) {
+    <div class="mt-6 flex items-center justify-between">
+      <div class="flex items-center space-x-2">
+        <button (click)="previousPage()" 
+                [disabled]="currentPage === 1"
+                class="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed">
+          Previous
+        </button>
+        <span class="text-sm text-gray-700 dark:text-gray-300">
+          Page {{ currentPage }} of {{ getTotalPages() }}
+        </span>
+        <button (click)="nextPage()" 
+                [disabled]="currentPage === getTotalPages()"
+                class="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed">
+          Next
+        </button>
+      </div>
+    </div>
+  }
+
+    @if (showAddDialog) {
+        <div class="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50" (click)="closeAddDialog()">
+            <div class="relative top-20 mx-auto p-5 border w-full max-w-md shadow-lg rounded-md bg-white dark:bg-gray-800" (click)="$event.stopPropagation()">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-lg font-medium text-gray-900 dark:text-white">Join another dataspace</h3>
+                    <button (click)="closeAddDialog()" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    </button>
+                </div>
+                <p class="text-sm text-gray-600 dark:text-gray-400 mb-4">
+                    Selecting a dataspace will create a new identity (DID) for your company inside that dataspace.
+                </p>
+                <div class="space-y-2 max-h-80 overflow-y-auto">
+                    @for (ds of joinableDataspaces; track ds.id) {
+                        <button
+                                type="button"
+                                (click)="joinAndDeploy(ds)"
+                                [disabled]="joining"
+                                class="w-full text-left px-4 py-3 border border-gray-200 dark:border-gray-700 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors disabled:opacity-50">
+                            <p class="font-medium text-gray-900 dark:text-white">{{ ds.name }}</p>
+                            @if (ds.properties?.description) {
+                                <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">{{ ds.properties?.description }}</p>
+                            }
+                        </button>
+                    }
+                </div>
+                @if (joining) {
+                    <div class="mt-4 flex items-center justify-center text-sm text-gray-600 dark:text-gray-400">
+                        <div class="animate-spin rounded-full h-5 w-5 border-b-2 border-primary-600 mr-2"></div>
+                        Provisioning participant...
+                    </div>
+                }
+            </div>
+        </div>
+    }
+
+</div>
