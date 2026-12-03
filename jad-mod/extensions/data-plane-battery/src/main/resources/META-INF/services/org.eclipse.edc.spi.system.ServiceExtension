@@ -1,0 +1,2 @@
+org.eclipse.edc.virtualized.dataplane.battery.BatteryDataExtension
+org.eclipse.edc.virtualized.dataplane.battery.BatterySqlExtension

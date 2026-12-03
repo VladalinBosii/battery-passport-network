@@ -1,0 +1,170 @@
+#
+# Copyright (c) 2025 Metaform Systems, Inc.
+#
+# This program and the accompanying materials are made available under the
+# terms of the Apache License, Version 2.0 which is available at
+# https://www.apache.org/licenses/LICENSE-2.0
+#
+# SPDX-License-Identifier: Apache-2.0
+#
+# Contributors:
+#      Metaform Systems, Inc. - initial API and implementation
+#
+
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: tenant-manager-seed
+  namespace: edc-v
+  labels:
+    app: tenant-manager-seed
+    platform: edcv
+    type: edcv-job
+spec:
+  backoffLimit: 5
+  template:
+    metadata:
+      labels:
+        app: tenant-manager-seed
+        platform: edcv
+        type: edcv-job
+    spec:
+      restartPolicy: OnFailure
+      initContainers:
+        - name: wait-for-tenant-manager
+          image: curlimages/curl:latest
+          command:
+            - sh
+            - -c
+            - |
+              until curl -sf http://tenant-manager.edc-v.svc.cluster.local:8080/api/v1alpha1/cells; do
+                echo "Waiting for tenant-manager to be ready..."
+                sleep 5
+              done
+              echo "Tenant Manager is ready!"
+      containers:
+        - name: seed-tenant-manager
+          image: curlimages/curl:latest
+          env:
+            - name: TM_BASE_URL
+              value: "http://tenant-manager.edc-v.svc.cluster.local:8080"
+          command:
+            - sh
+            - -c
+            - |
+              set -e
+
+              echo "================================================"
+              echo "TenantManager Seeding"
+              echo "================================================"
+
+              # Create Cell
+              echo "Creating Cell..."
+              CELL_RESPONSE=$(curl -s -X POST "$TM_BASE_URL/api/v1alpha1/cells" \
+                -H "Content-Type: application/json" \
+                -d '{
+                  "properties": {
+                    "newCellKey": "newCellValue"
+                  },
+                  "state": "active",
+                  "stateTimestamp": "'"$(date -u +"%Y-%m-%dT%H:%M:%SZ")"'"
+                }')
+
+              CELL_ID=$(echo "$CELL_RESPONSE" | grep -o '"id":"[^"]*"' | head -1 | cut -d'"' -f4)
+              echo "Cell created with ID: $CELL_ID"
+
+              # Battery Passport Network: two dataspaces. Each has a membership credential for everyone and a
+              # role-bound legitimate-interest credential (Annex XIII points 2 and 4 of Regulation (EU) 2023/1542).
+              echo "Creating Battery-Auto Dataspace Profile..."
+              AUTO_RESPONSE=$(curl -s -X POST "$TM_BASE_URL/api/v1alpha1/dataspace-profiles" \
+                -H "Content-Type: application/json" \
+                -d '{
+                  "artifacts": [],
+                  "properties": {
+                    "name": "Battery-Auto",
+                    "description": "EV and mobility battery dataspace"
+                  },
+                  "dataspaceSpec": {
+                    "protocolStack": ["dsp-2025-1", "dcp-2025-1"],
+                    "credentialSpecs": [
+                      {
+                        "type": "AutoBatteryMembershipCredential",
+                        "issuer": "did:web:issuerservice.edc-v.svc.cluster.local%3A10016:issuer",
+                        "format": "VC2_0_JOSE",
+                        "id": "auto-battery-membership-credential-def"
+                      },
+                      {
+                        "type": "BatteryLegitimateInterestCredential",
+                        "issuer": "did:web:issuerservice.edc-v.svc.cluster.local%3A10016:issuer",
+                        "format": "VC2_0_JOSE",
+                        "id": "battery-legitimate-interest-credential-def",
+                        "role": "legitimate-interest"
+                      }
+                    ]
+                  }
+                }')
+
+              AUTO_PROFILE_ID=$(echo "$AUTO_RESPONSE" | grep -o '"id":"[^"]*"' | head -1 | cut -d'"' -f4)
+              if [ -z "$AUTO_PROFILE_ID" ]; then
+                echo "Failed to create Battery-Auto profile: $AUTO_RESPONSE"
+                exit 1
+              fi
+              echo "Battery-Auto Dataspace Profile created with ID: $AUTO_PROFILE_ID"
+
+              echo "Deploying Battery-Auto Dataspace Profile..."
+              curl -sfS -w "\nHTTP_STATUS:%{http_code}\n" -X POST "$TM_BASE_URL/api/v1alpha1/dataspace-profiles/$AUTO_PROFILE_ID/deployments" \
+                -H "Content-Type: application/json" \
+                -d '{
+                  "profileId": "'"$AUTO_PROFILE_ID"'",
+                  "cellId": "'"$CELL_ID"'"
+                }'
+
+              echo "Creating Battery-Industrial Dataspace Profile..."
+              INDUSTRIAL_RESPONSE=$(curl -s -X POST "$TM_BASE_URL/api/v1alpha1/dataspace-profiles" \
+                -H "Content-Type: application/json" \
+                -d '{
+                  "artifacts": [],
+                  "properties": {
+                    "name": "Battery-Industrial",
+                    "description": "Industrial battery and materials dataspace"
+                  },
+                  "dataspaceSpec": {
+                    "protocolStack": ["dsp-2025-1", "dcp-2025-1"],
+                    "credentialSpecs": [
+                      {
+                        "type": "IndustrialBatteryMembershipCredential",
+                        "issuer": "did:web:issuerservice.edc-v.svc.cluster.local%3A10016:issuer",
+                        "format": "VC2_0_JOSE",
+                        "id": "industrial-battery-membership-credential-def"
+                      },
+                      {
+                        "type": "BatteryLegitimateInterestCredential",
+                        "issuer": "did:web:issuerservice.edc-v.svc.cluster.local%3A10016:issuer",
+                        "format": "VC2_0_JOSE",
+                        "id": "battery-legitimate-interest-credential-def",
+                        "role": "legitimate-interest"
+                      }
+                    ]
+                  }
+                }')
+
+              INDUSTRIAL_PROFILE_ID=$(echo "$INDUSTRIAL_RESPONSE" | grep -o '"id":"[^"]*"' | head -1 | cut -d'"' -f4)
+              if [ -z "$INDUSTRIAL_PROFILE_ID" ]; then
+                echo "Failed to create Battery-Industrial profile: $INDUSTRIAL_RESPONSE"
+                exit 1
+              fi
+              echo "Battery-Industrial Dataspace Profile created with ID: $INDUSTRIAL_PROFILE_ID"
+
+              echo "Deploying Battery-Industrial Dataspace Profile..."
+              curl -sfS -w "\nHTTP_STATUS:%{http_code}\n" -X POST "$TM_BASE_URL/api/v1alpha1/dataspace-profiles/$INDUSTRIAL_PROFILE_ID/deployments" \
+                -H "Content-Type: application/json" \
+                -d '{
+                  "profileId": "'"$INDUSTRIAL_PROFILE_ID"'",
+                  "cellId": "'"$CELL_ID"'"
+                }'
+
+              echo "Dataspace Profiles deployed successfully"
+              echo "================================================"
+              echo "TenantManager Seeding Complete"
+              echo "================================================"
+

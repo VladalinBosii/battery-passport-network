@@ -1,0 +1,121 @@
+#
+# Copyright (c) 2025 Metaform Systems, Inc.
+#
+# This program and the accompanying materials are made available under the
+# terms of the Apache License, Version 2.0 which is available at
+# https://www.apache.org/licenses/LICENSE-2.0
+#
+# SPDX-License-Identifier: Apache-2.0
+#
+# Contributors:
+#      Metaform Systems, Inc. - initial API and implementation
+#
+
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: redline-seed
+  namespace: edc-v
+  labels:
+    app: redline-seed
+    platform: edcv
+    type: edcv-job
+spec:
+  backoffLimit: 5
+  template:
+    metadata:
+      labels:
+        app: redline-seed
+        platform: edcv
+        type: edcv-job
+    spec:
+      restartPolicy: OnFailure
+      initContainers:
+        # Wait for tenant-manager to be ready
+        - name: wait-for-redline
+          image: curlimages/curl:latest
+          command:
+            - sh
+            - -c
+            - |
+              until curl -sf http://redline.edc-v.svc.cluster.local:8081/api/public/health; do
+                echo "Waiting for Redline to be ready..."
+                sleep 5
+              done
+              echo "Redline is ready!"
+      containers:
+        - name: seed-redline
+          image: badouralix/curl-jq # we need jq
+          env:
+            - name: REDLINE_BASE_URL
+              value: "http://redline.edc-v.svc.cluster.local:8081/api/ui"
+          command:
+            - sh
+            - -c
+            - |
+              set -e
+
+              echo "================================================"
+              echo "Redline Seeding"
+              echo "================================================"
+
+              TM_BASE_URL="http://tenant-manager.edc-v.svc.cluster.local:8080"
+
+              echo "Resolving CFM dataspace profile IDs..."
+              PROFILES_JSON=$(curl -sf "$TM_BASE_URL/api/v1alpha1/dataspace-profiles")
+              AUTO_PROFILE_ID=$(echo "$PROFILES_JSON" | jq -r '.[] | select(.properties.name == "Battery-Auto") | .id' | head -n 1)
+              INDUSTRIAL_PROFILE_ID=$(echo "$PROFILES_JSON" | jq -r '.[] | select(.properties.name == "Battery-Industrial") | .id' | head -n 1)
+
+              for v in "$AUTO_PROFILE_ID" "$INDUSTRIAL_PROFILE_ID"; do
+                if [ -z "$v" ] || [ "$v" = "null" ]; then
+                  echo "Could not resolve the battery dataspace profiles from CFM"
+                  exit 1
+                fi
+              done
+              echo "Battery-Auto CFM profile ID: $AUTO_PROFILE_ID"
+              echo "Battery-Industrial CFM profile ID: $INDUSTRIAL_PROFILE_ID"
+
+              # Idempotency: skip if the dataspaces already exist (job re-runs)
+              EXISTING=$(curl -sf "$REDLINE_BASE_URL/dataspaces" | jq -r '.[].name' || true)
+              if echo "$EXISTING" | grep -qx "Battery-Auto"; then
+                echo "Battery dataspaces already exist in Redline, nothing to do"
+                exit 0
+              fi
+
+              echo "Creating Service Provider..."
+              SP_ID=$(curl -sf -X POST "$REDLINE_BASE_URL/service-providers" \
+                -H "Content-Type: application/json" \
+                -d '{"name": "Battery Passport Network Operator"}' | jq -r '.id')
+              echo "Service Provider $SP_ID created"
+
+              echo "Creating Battery-Auto dataspace..."
+              curl -sf -X POST "$REDLINE_BASE_URL/dataspaces" \
+                -H "content-type: application/json" \
+                -d '{
+                  "name": "Battery-Auto",
+                  "properties": {
+                    "description": "EV and mobility battery dataspace: battery passports and live state of health of EV batteries",
+                    "cfmDataspaceProfileId": "'"$AUTO_PROFILE_ID"'",
+                    "credentialType": "AutoBatteryMembershipCredential",
+                    "legitimateInterestCredentialType": "BatteryLegitimateInterestCredential",
+                    "termsAndConditions": "Battery-Auto Terms and Conditions\n\n1. Membership\nAll participants must hold a valid AutoBatteryMembershipCredential.\n\n2. Restricted data\nDetailed composition, dismantling information and individual battery data (Annex XIII points 2 and 4 of Regulation (EU) 2023/1542) are only shared with participants holding a BatteryLegitimateInterestCredential.\n\n3. Liability\nEach economic operator is responsible for keeping its battery passports accurate, complete and up to date (Art. 77(4))."
+                  }
+                }' | jq -r '"Battery-Auto dataspace \(.id) created"'
+
+              echo "Creating Battery-Industrial dataspace..."
+              curl -sf -X POST "$REDLINE_BASE_URL/dataspaces" \
+                -H "content-type: application/json" \
+                -d '{
+                  "name": "Battery-Industrial",
+                  "properties": {
+                    "description": "Industrial battery and materials dataspace: industrial battery passports and supplier material declarations from steel and component makers",
+                    "cfmDataspaceProfileId": "'"$INDUSTRIAL_PROFILE_ID"'",
+                    "credentialType": "IndustrialBatteryMembershipCredential",
+                    "legitimateInterestCredentialType": "BatteryLegitimateInterestCredential",
+                    "termsAndConditions": "Battery-Industrial Terms and Conditions\n\n1. Membership\nAll participants must hold a valid IndustrialBatteryMembershipCredential.\n\n2. Material declarations\nSuppliers declare mass, carbon footprint, recycled content and substances of concern of the components they deliver, and keep them up to date.\n\n3. Restricted data\nIndividual battery data is only shared with participants holding a BatteryLegitimateInterestCredential."
+                  }
+                }' | jq -r '"Battery-Industrial dataspace \(.id) created"'
+
+              echo "================================================"
+              echo "Redline Seeding Complete"
+              echo "================================================"
