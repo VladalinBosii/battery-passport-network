@@ -1,0 +1,121 @@
+spring:
+  application:
+    name: redline
+
+  profiles:
+    active: dev-pg
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: true
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8080/realms/redline}
+          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8080/realms/redline/protocol/openid-connect/certs}
+
+server:
+  port: 8081
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    enabled: true
+
+tenant-manager:
+  url: ${TENANT_MANAGER_URL:http://localhost:8082}
+
+
+app:
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGIN:http://localhost:4200}
+
+# Battery Passport Network
+battery:
+  # internal battery API of the shared data plane (cluster internal, protected by an API key)
+  dataplane-internal-url: ${BATTERY_DATAPLANE_INTERNAL_URL:http://dataplane.edc-v.svc.cluster.local:8083/api/control/battery}
+  dataplane-api-key: ${BATTERY_DATAPLANE_API_KEY:}
+  # consumer data API; becomes the data address of every battery asset
+  dataplane-data-url: ${BATTERY_DATAPLANE_DATA_URL:http://dataplane.edc-v.svc.cluster.local:8188/api/battery/data}
+  # public passport part (QR code target)
+  public-passport-url: ${BATTERY_PUBLIC_PASSPORT_URL:http://dp.localhost/passport/api/passport/passports}
+  sync-enabled: ${BATTERY_SYNC_ENABLED:true}
+  sync-interval-ms: ${BATTERY_SYNC_INTERVAL_MS:60000}
+  sync-initial-delay-ms: ${BATTERY_SYNC_INITIAL_DELAY_MS:30000}
+  min-state-of-health: ${BATTERY_MIN_SOH:70}
+  negotiation-timeout: ${BATTERY_NEGOTIATION_TIMEOUT:60s}
+  poll-interval: ${BATTERY_POLL_INTERVAL:750ms}
+
+---
+# Development Profile with H2
+spring:
+  config:
+    activate:
+      on-profile: dev
+
+  datasource:
+    url: jdbc:h2:mem:redlinedb
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.H2Dialect
+
+---
+# Dev Profile with PostgreSQL
+spring:
+  config:
+    activate:
+      on-profile: dev-pg
+
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/redlinedb}
+    driver-class-name: org.postgresql.Driver
+    username: ${DATABASE_USERNAME:redline}
+    password: ${DATABASE_PASSWORD:redline}
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+
+---
+# Production Profile with PostgreSQL
+spring:
+  config:
+    activate:
+      on-profile: prod
+
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/redlinedb}
+    driver-class-name: org.postgresql.Driver
+    username: ${DATABASE_USERNAME:redline}
+    password: ${DATABASE_PASSWORD:redline}
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect

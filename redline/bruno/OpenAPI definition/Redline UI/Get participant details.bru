@@ -1,0 +1,11 @@
+meta {
+  name: Get participant details
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{baseUrl}}/api/ui/service-providers/{{providerId}}/tenants/{{tenant_id}}/participants/{{participant_id}}
+  body: none
+  auth: inherit
+}

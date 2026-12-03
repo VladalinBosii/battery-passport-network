@@ -1,0 +1,15 @@
+meta {
+  name: Get partner references
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{baseUrl}}/api/ui/service-providers/{{providerId}}/tenants/{{tenant_id}}/participants/{{participant_id}}/partners/:dataspaceId
+  body: none
+  auth: inherit
+}
+
+params:path {
+  dataspaceId: 
+}
